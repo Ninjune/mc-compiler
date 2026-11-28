@@ -11,7 +11,6 @@ struct Atom
     bool isNum = true;
     int value = 0;
     std::string var;
-    int slot = -1; // frame slot, filled in by the interpreter
 
     static Atom num(int v)
     {
@@ -52,11 +51,6 @@ struct Instr
     std::string l1, l2;     // Label/Goto: l1.  If: l1 = THEN, l2 = ELSE
     std::string callee;     // Call
     std::vector<Atom> args; // Call
-
-    // Resolved by the interpreter before running.
-    int dstSlot = -1;
-    int jump1 = -1, jump2 = -1;
-    int calleeIdx = -1; // >= 0 user function, -1 print, -2 read
 
     static Instr label(const std::string& l)
     {
@@ -138,7 +132,6 @@ struct IRFunction
     std::string name;
     std::vector<std::string> params;
     std::vector<Instr> code;
-    int numSlots = 0; // filled in by the interpreter
 };
 
 struct IRProgram

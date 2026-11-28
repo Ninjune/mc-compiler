@@ -5,11 +5,29 @@
 #include <vector>
 #include "ir.h"
 
+// Resolved view of one instruction, parallel to IRFunction::code.
+struct ResolvedInstr
+{
+    int dstSlot = -1;           // Move/Neg/Bin/Call
+    int aSlot = -1, bSlot = -1; // Atom slots; -1 for literals/unused
+    std::vector<int> argSlots;  // Call arguments
+    int jump1 = -1, jump2 = -1; // If/Goto targets (instruction indices)
+    int calleeIdx = -1;         // >= 0 user function, -1 print, -2 read
+};
+
+// Resolved view of one function, parallel to IRProgram::funcs.
+struct ResolvedFunction
+{
+    int numSlots = 0;                // frame size
+    std::vector<ResolvedInstr> code; // parallel to IRFunction::code
+};
+
 class IRInterp
 {
 public:
-    // Resolves variable names to frame slots and labels to instruction indices.
-    IRInterp(IRProgram& p, std::istream& in = std::cin,
+    // Resolves variable names to frame slots and labels to instruction indices
+    // into side tables; the program itself is never modified.
+    IRInterp(const IRProgram& p, std::istream& in = std::cin,
              std::ostream& out = std::cout);
 
     // Runs main(); returns its value (the compiler ignores it).
@@ -24,12 +42,13 @@ private:
     static int slotOf(std::unordered_map<std::string, int>& slots,
                       const std::string& v);
     static void resolveAtom(std::unordered_map<std::string, int>& slots,
-                            Atom& a);
+                            const Atom& a, int& outSlot);
     static int labelTarget(const std::unordered_map<std::string, int>& labels,
                            const std::string& l);
-    static int atomValue(const std::vector<int>& loc, const Atom& a);
+    static int atomValue(const std::vector<int>& loc, const Atom& a, int slot);
 
-    IRProgram& prog;
+    const IRProgram& prog;
+    std::vector<ResolvedFunction> resolved_; // parallel to prog.funcs
     std::istream& is;
     std::ostream& os;
     int mainIdx = -1;

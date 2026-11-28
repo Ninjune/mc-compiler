@@ -6,7 +6,7 @@
 #include <unordered_map>
 
 
-IRInterp::IRInterp(IRProgram& p, std::istream& in, std::ostream& out)
+IRInterp::IRInterp(const IRProgram& p, std::istream& in, std::ostream& out)
     : prog(p), is(in), os(out)
 {
     resolve();
@@ -33,9 +33,14 @@ void IRInterp::resolve()
         throw std::runtime_error("no main function");
 
     mainIdx = ftable["main"];
+    resolved_.resize(prog.funcs.size());
 
-    for (IRFunction& f : prog.funcs)
+    for (size_t fi = 0; fi < prog.funcs.size(); fi++)
     {
+        const IRFunction& f = prog.funcs[fi];
+        ResolvedFunction& rf = resolved_[fi];
+        rf.code.resize(f.code.size());
+
         std::unordered_map<std::string, int> slots;
 
         for (const std::string& p : f.params) // parameters occupy slots 0..n-1
@@ -46,49 +51,56 @@ void IRInterp::resolve()
             if (f.code[i].kind == InstrKind::Label)
                 labels[f.code[i].l1] = static_cast<int>(i);
 
-        for (Instr& i : f.code)
+        for (size_t i = 0; i < f.code.size(); i++)
         {
-            switch (i.kind)
+            const Instr& instr = f.code[i];
+            ResolvedInstr& ri = rf.code[i];
+            switch (instr.kind)
             {
             case InstrKind::Label: break;
             case InstrKind::Move:
             case InstrKind::Neg:
-                i.dstSlot = slotOf(slots, i.dst);
-                resolveAtom(slots, i.a);
+                ri.dstSlot = slotOf(slots, instr.dst);
+                resolveAtom(slots, instr.a, ri.aSlot);
                 break;
             case InstrKind::Bin:
-                i.dstSlot = slotOf(slots, i.dst);
-                resolveAtom(slots, i.a);
-                resolveAtom(slots, i.b);
+                ri.dstSlot = slotOf(slots, instr.dst);
+                resolveAtom(slots, instr.a, ri.aSlot);
+                resolveAtom(slots, instr.b, ri.bSlot);
                 break;
             case InstrKind::Call:
-                i.dstSlot = slotOf(slots, i.dst);
-                for (Atom& a : i.args)
-                    resolveAtom(slots, a);
-                if (i.callee == "print")
-                    i.calleeIdx = -1;
-                else if (i.callee == "read")
-                    i.calleeIdx = -2;
+                ri.dstSlot = slotOf(slots, instr.dst);
+                ri.argSlots.resize(instr.args.size());
+                for (size_t k = 0; k < instr.args.size(); k++)
+                    resolveAtom(slots, instr.args[k], ri.argSlots[k]);
+                if (instr.callee == "print")
+                    ri.calleeIdx = -1;
+                else if (instr.callee == "read")
+                    ri.calleeIdx = -2;
                 else
                 {
-                    auto it = ftable.find(i.callee);
+                    auto it = ftable.find(instr.callee);
                     if (it == ftable.end())
                         throw std::runtime_error("undefined function " +
-                                                 i.callee);
-                    i.calleeIdx = it->second;
+                                                 instr.callee);
+                    ri.calleeIdx = it->second;
                 }
                 break;
             case InstrKind::If:
-                resolveAtom(slots, i.a);
-                resolveAtom(slots, i.b);
-                i.jump1 = labelTarget(labels, i.l1);
-                i.jump2 = labelTarget(labels, i.l2);
+                resolveAtom(slots, instr.a, ri.aSlot);
+                resolveAtom(slots, instr.b, ri.bSlot);
+                ri.jump1 = labelTarget(labels, instr.l1);
+                ri.jump2 = labelTarget(labels, instr.l2);
                 break;
-            case InstrKind::Goto:   i.jump1 = labelTarget(labels, i.l1); break;
-            case InstrKind::Return: resolveAtom(slots, i.a); break;
+            case InstrKind::Goto:
+                ri.jump1 = labelTarget(labels, instr.l1);
+                break;
+            case InstrKind::Return:
+                resolveAtom(slots, instr.a, ri.aSlot);
+                break;
             }
         }
-        f.numSlots = static_cast<int>(slots.size());
+        rf.numSlots = static_cast<int>(slots.size());
     }
 }
 
@@ -96,7 +108,8 @@ void IRInterp::resolve()
 int IRInterp::exec(int fn, const std::vector<int>& args)
 {
     const IRFunction& f = prog.funcs[fn];
-    std::vector<int> loc(f.numSlots, 0);
+    const ResolvedFunction& rf = resolved_[fn];
+    std::vector<int> loc(rf.numSlots, 0);
     for (size_t i = 0; i < args.size(); i++)
         loc[i] = args[i];
 
@@ -104,29 +117,31 @@ int IRInterp::exec(int fn, const std::vector<int>& args)
     while (pc < f.code.size())
     {
         const Instr& i = f.code[pc];
+        const ResolvedInstr& ri = rf.code[pc];
         switch (i.kind)
         {
         case InstrKind::Label: pc++; break;
         case InstrKind::Move:
-            loc[i.dstSlot] = atomValue(loc, i.a);
+            loc[ri.dstSlot] = atomValue(loc, i.a, ri.aSlot);
             pc++;
             break;
         case InstrKind::Neg:
-            loc[i.dstSlot] =
-                static_cast<int>(0u - static_cast<uint>(atomValue(loc, i.a)));
+            loc[ri.dstSlot] = static_cast<int>(
+                0u - static_cast<uint>(atomValue(loc, i.a, ri.aSlot)));
             pc++;
             break;
         case InstrKind::Bin:
-            loc[i.dstSlot] =
-                arith(i.bop, atomValue(loc, i.a), atomValue(loc, i.b));
+            loc[ri.dstSlot] =
+                arith(i.bop, atomValue(loc, i.a, ri.aSlot),
+                      atomValue(loc, i.b, ri.bSlot));
             pc++;
             break;
         case InstrKind::Call:
         {
             int result = 0;
-            if (i.calleeIdx == -1)
-                os << atomValue(loc, i.args[0]) << '\n';
-            else if (i.calleeIdx == -2)
+            if (ri.calleeIdx == -1)
+                os << atomValue(loc, i.args[0], ri.argSlots[0]) << '\n';
+            else if (ri.calleeIdx == -2)
             {
                 if (!(is >> result))
                     throw std::runtime_error("read past end of input");
@@ -135,21 +150,22 @@ int IRInterp::exec(int fn, const std::vector<int>& args)
             {
                 std::vector<int> av;
                 av.reserve(i.args.size());
-                for (const Atom& a : i.args)
-                    av.push_back(atomValue(loc, a)); // first to last
-                result = exec(i.calleeIdx, av);
+                for (size_t k = 0; k < i.args.size(); k++)
+                    av.push_back(atomValue(loc, i.args[k], ri.argSlots[k])); // first to last
+                result = exec(ri.calleeIdx, av);
             }
-            loc[i.dstSlot] = result;
+            loc[ri.dstSlot] = result;
             pc++;
             break;
         }
         case InstrKind::If:
-            pc = compare(i.rop, atomValue(loc, i.a), atomValue(loc, i.b))
-                     ? i.jump1
-                     : i.jump2;
+            pc = compare(i.rop, atomValue(loc, i.a, ri.aSlot),
+                         atomValue(loc, i.b, ri.bSlot))
+                     ? ri.jump1
+                     : ri.jump2;
             break;
-        case InstrKind::Goto:   pc = i.jump1; break;
-        case InstrKind::Return: return atomValue(loc, i.a);
+        case InstrKind::Goto:   pc = ri.jump1; break;
+        case InstrKind::Return: return atomValue(loc, i.a, ri.aSlot);
         }
     }
     return 0;
@@ -213,10 +229,10 @@ int IRInterp::slotOf(std::unordered_map<std::string, int>& slots,
 }
 
 
-void IRInterp::resolveAtom(std::unordered_map<std::string, int>& slots, Atom& a)
+void IRInterp::resolveAtom(std::unordered_map<std::string, int>& slots,
+                           const Atom& a, int& outSlot)
 {
-    if (!a.isNum)
-        a.slot = slotOf(slots, a.var);
+    outSlot = a.isNum ? -1 : slotOf(slots, a.var);
 }
 
 
@@ -232,7 +248,7 @@ int IRInterp::labelTarget(const std::unordered_map<std::string, int>& labels,
 }
 
 
-int IRInterp::atomValue(const std::vector<int>& loc, const Atom& a)
+int IRInterp::atomValue(const std::vector<int>& loc, const Atom& a, int slot)
 {
-    return a.isNum ? a.value : loc[a.slot];
+    return a.isNum ? a.value : loc[slot];
 }
