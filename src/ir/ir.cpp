@@ -136,8 +136,8 @@ void IR::transProgram()
 // FunDecl: children = { Type, IDENT, Params, Block }
 void IR::transFun(Node* f)
 {
-    cur = IRFunction();
-    cur.name = f->children[1]->token->value;
+    currentFunction = IRFunction();
+    currentFunction.name = f->children[1]->token->value;
 
     vtable.enter();
 
@@ -147,22 +147,19 @@ void IR::transFun(Node* f)
 
         std::string irName = rename(var);
         vtable.bind(var, irName);
-        cur.params.push_back(irName);
+        currentFunction.params.push_back(irName);
     }
     transStmt(f->children[3]);
-    // The type checker guarantees every path returns, but a trailing LABEL
-    // (e.g. the join point after an if/else that returns on both sides) would
-    // otherwise be the last instruction. This keeps every function well formed.
-    write(Instr::ret(Atom::num(0)));
+    // The type checker guarantees every path returns
 
     vtable.exit();
 
-    out->funcs.push_back(std::move(cur));
+    out->funcs.push_back(std::move(currentFunction));
 }
 
 void IR::transStmt(Node* s)
 {
-    if (s->isSym(Block))
+    if (s->isSymbol(Block))
     {
         vtable.enter();
 
@@ -174,7 +171,7 @@ void IR::transStmt(Node* s)
         return;
     }
 
-    if (s->isSym(Decl)) // { Type, IDENT, init }
+    if (s->isSymbol(Decl)) // { Type, IDENT, init }
     {
         // Translate the initializer BEFORE binding: in `int x = x + 1;` the
         // right-hand x is the outer one (scope starts at the next statement).
@@ -189,7 +186,7 @@ void IR::transStmt(Node* s)
         return;
     }
 
-    if (s->isSym(Call)) // call statement: result is discarded
+    if (s->isSymbol(Call)) // call statement: result is discarded
     {
         transCall(s);
 
@@ -203,14 +200,14 @@ void IR::transStmt(Node* s)
     {
     case ASSIGN: // { IDENT, Exp }
     {
-        Atom v = transExp(s->children[1]);
+        Atom value = transExp(s->children[1]);
 
         auto target = vtable.lookup(s->children[0]->token->value);
 
         if (!target)
             internalError(s, "assignment to unbound variable");
 
-        write(Instr::move(*target, v));
+        write(Instr::move(*target, value));
 
         return;
     }
@@ -275,19 +272,21 @@ void IR::transStmt(Node* s)
 Atom IR::transCall(Node* c)
 {
     std::vector<Atom> args;
+    std::string funName = c->children[0]->token->value;
 
+    // translate the arguments
     for (size_t i = 1; i < c->children.size(); i++)
         args.push_back(transExp(c->children[i]));
 
     std::string x = newvar();
-    write(Instr::call(x, c->children[0]->token->value, std::move(args)));
+    write(Instr::call(x, funName, std::move(args)));
 
     return Atom::variable(x);
 }
 
 Atom IR::transExp(Node* e)
 {
-    if (e->isSym(Call))
+    if (e->isSymbol(Call))
         return transCall(e);
 
     if (!std::holds_alternative<Terminal>(e->symbol))
@@ -301,7 +300,7 @@ Atom IR::transExp(Node* e)
     case FALSE: return Atom::num(0);
     case IDENT:
     {
-        auto v = vtable.lookup(e->token->value);
+        std::optional<std::string> v = vtable.lookup(e->token->value);
 
         if (!v)
             internalError(e, "unbound variable '" + e->token->value + "'");
@@ -376,7 +375,7 @@ void IR::transCond(Node* e, const std::string& lt, const std::string& lf)
         {
         case TRUE:  write(Instr::jump(lt)); return;
         case FALSE: write(Instr::jump(lf)); return;
-        case NOT:   transCond(e->children[0], lf, lt); return;
+        case NOT:   transCond(e->children[0], lf, lt); return; // inverse the condition
         case AND:
         {
             std::string mid = newlabel();

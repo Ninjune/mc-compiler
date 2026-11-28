@@ -2,14 +2,9 @@ Make sure to run tests after
 make sure to disable graphviz
 make sure to detailed errors off
 
-plan out part 4 before coding it
 will have to translate what comes out to the next stage
 
 Part 5:
-
-generated pseudocode (queue of strings?)
-
-->
 
 patterns: match the most IR code to risc v code (greedy)
 

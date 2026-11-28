@@ -169,7 +169,7 @@ void TypeChecker::checkStmt(Node* stmt)
 
 TypeChecker::Type TypeChecker::checkExp(Node* exp)
 {
-    if (exp->isSym(Call))
+    if (exp->isSymbol(Call))
         return checkCall(exp);
 
     auto* terminal = std::get_if<Terminal>(&exp->symbol);
@@ -277,14 +277,14 @@ TypeChecker::Type TypeChecker::checkCall(Node* call)
 
 bool TypeChecker::alwaysReturns(const Node* s)
 {
-    if (s->isSym(RETURN))
+    if (s->isSymbol(RETURN))
         return true;
 
-    if (s->isSym(IF))
+    if (s->isSymbol(IF))
         return s->children.size() == 3 && alwaysReturns(s->children[1]) &&
                alwaysReturns(s->children[2]);
 
-    if (s->isSym(Block))
+    if (s->isSymbol(Block))
         return !s->children.empty() && alwaysReturns(s->children.back());
 
     return false;

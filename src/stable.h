@@ -7,31 +7,36 @@
 #include <variant>
 
 
+// Symbol Table (ftable or vtable)
 template <typename T> class STable
 {
 public:
-    bool bind(std::string s, T t)
+    bool bind(std::string symbol, T value)
     {
-        if (table.front().count(s))
+        if (table.front().count(symbol))
             return false;
 
-        table.front()[s] = t;
+        table.front()[symbol] = value;
 
         return true;
     }
 
+    // lookup a symbol in the table
     std::optional<T> lookup(std::string symbol)
     {
-        for (auto& r : table)
+        for (std::unordered_map<std::string, T>& r : table)
             if (r.count(symbol))
                 return r[symbol];
 
         return std::nullopt;
     }
 
+    // enter scope
     void enter() { table.push_front(std::unordered_map<std::string, T>()); }
 
+    // exit scope
     void exit() { table.pop_front(); }
 private:
+    // list of maps based on scope
     std::list<std::unordered_map<std::string, T>> table;
 };

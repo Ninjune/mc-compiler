@@ -65,6 +65,7 @@ struct Instr
         return i;
     }
 
+    // move the value of a into symbol x
     static Instr move(const std::string& x, Atom a)
     {
         Instr i(InstrKind::Move);
@@ -81,6 +82,7 @@ struct Instr
         return i;
     }
 
+    // binary operation
     static Instr bin(const std::string& x, Atom y, BinOp op, Atom z)
     {
         Instr i(InstrKind::Bin);
@@ -91,6 +93,7 @@ struct Instr
         return i;
     }
 
+    // call function
     static Instr call(const std::string& x, const std::string& f,
                       std::vector<Atom> args)
     {
@@ -101,6 +104,7 @@ struct Instr
         return i;
     }
 
+    // if/else
     static Instr cond(Atom x, RelOp op, Atom y, const std::string& t,
                       const std::string& f)
     {
@@ -113,6 +117,7 @@ struct Instr
         return i;
     }
 
+    // goto
     static Instr jump(const std::string& l)
     {
         Instr i(InstrKind::Goto);
@@ -167,7 +172,7 @@ private:
         return src + "_" + std::to_string(++varCount);
     }
 
-    void write(Instr i) { cur.code.push_back(std::move(i)); }
+    void write(Instr i) { currentFunction.code.push_back(std::move(i)); }
     Atom toVar(Atom a); // makes sure an atom is a variable (needed on the left
                         // of binop / relop)
 
@@ -180,7 +185,7 @@ private:
 
     Node* prog;
     IRProgram* out;
-    IRFunction cur;             // function being built
+    IRFunction currentFunction;  
     STable<std::string> vtable; // source variable -> IR name
     int tmpCount = 0, lblCount = 0, varCount = 0;
 };

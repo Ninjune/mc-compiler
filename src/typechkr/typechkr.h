@@ -31,7 +31,7 @@ private:
 
     static Type typeOf(const Node* typeNode)
     {
-        return typeNode->isSym(INT) ? Type::INT : Type::BOOL;
+        return typeNode->isSymbol(INT) ? Type::INT : Type::BOOL;
     }
 
     void expect(Node* e, Type want, const std::string& what)

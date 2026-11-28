@@ -17,7 +17,7 @@ public:
             delete i;
     }
 
-    bool isSym(Symbol a) const { return symbol == a; }
+    [[nodiscard]] bool isSymbol(Symbol a) const { return symbol == a; }
 
     Node(const Node&) = delete;
     Node& operator=(const Node&) = delete;
