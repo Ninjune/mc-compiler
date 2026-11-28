@@ -222,6 +222,7 @@ int IRInterp::slotOf(std::unordered_map<std::string, int>& slots,
 
     if (it != slots.end())
         return it->second;
+
     int s = static_cast<int>(slots.size());
     slots[v] = s;
 

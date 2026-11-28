@@ -158,7 +158,7 @@ private:
                                            const std::string& msg);
 
     std::string newvar() { return "t" + std::to_string(++tmpCount); }
-    std::string newlabel() { return "l" + std::to_string(++lblCount); }
+    std::string newlabel() { return "L" + std::to_string(++lblCount); }
     // translates a var to ir name
     std::string rename(const std::string& src)
     {

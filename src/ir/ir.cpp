@@ -75,6 +75,10 @@ std::string IRProgram::toString() const
         for (const Instr& i : f.code)
         {
             os << "  ";
+
+            if (i.kind != InstrKind::Label)
+                os << "  ";
+
             switch (i.kind)
             {
             case InstrKind::Label: os << "LABEL " << i.l1 << "\n"; break;
@@ -376,7 +380,9 @@ void IR::transCond(Node* e, const std::string& lt, const std::string& lf)
         {
         case TRUE:  write(Instr::jump(lt)); return;
         case FALSE: write(Instr::jump(lf)); return;
-        case NOT:   transCond(e->children[0], lf, lt); return; // inverse the condition
+        case NOT:
+            transCond(e->children[0], lf, lt);
+            return; // inverse the condition
         case AND:
         {
             std::string mid = newlabel();
