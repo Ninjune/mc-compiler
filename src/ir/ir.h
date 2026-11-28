@@ -169,7 +169,8 @@ private:
     // translates a var to ir name
     std::string rename(const std::string& src)
     {
-        return src + "_" + std::to_string(++varCount);
+        return newvar();
+        //return src + "_" + std::to_string(++varCount);
     }
 
     void write(Instr i) { currentFunction.code.push_back(std::move(i)); }
