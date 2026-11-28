@@ -1,6 +1,6 @@
 // File: util.h
 #pragma once
-#define DETAILED_ERRORS true
+#define DETAILED_ERRORS false
 #include <iostream>
 #include <string>
 
