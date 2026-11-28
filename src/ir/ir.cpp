@@ -74,6 +74,7 @@ std::string IRProgram::toString() const
 
         for (const Instr& i : f.code)
         {
+            os << "  ";
             switch (i.kind)
             {
             case InstrKind::Label: os << "LABEL " << i.l1 << "\n"; break;
