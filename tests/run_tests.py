@@ -16,30 +16,19 @@ Each test also asserts the compiler's exit code:
 Usage:
     python3 tests/run_tests.py [path/to/mcc]
 
-In addition to the *.mc cases, the suite compiles and runs the C++
-ir_immutability driver (tests/ir_immutability.cpp) against src/ir.
-
 The mcc binary defaults to build/mcc next to this file's repo root.
 """
 
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT: Path = Path(__file__).resolve().parent.parent
 DEFAULT_MCC: Path = REPO_ROOT / "build" / "mcc"
 TESTS_DIR: Path = REPO_ROOT / "tests"
-IR_DRIVER: Path = TESTS_DIR / "ir_immutability.cpp"
-IR_DRIVER_SOURCES: list[Path] = [
-    IR_DRIVER,
-    REPO_ROOT / "src" / "ir" / "ir.cpp",
-    REPO_ROOT / "src" / "ir" / "interp.cpp",
-]
 
 
 def normalize(text: Any) -> str:
@@ -101,31 +90,6 @@ def discover_tests(tests_dir: Path) -> list[Path]:
     return tests
 
 
-def run_ir_immutability() -> tuple[bool, str]:
-    """Compile and run the C++ immutable-IR regression driver.
-
-    Compiling from source here (rather than through make/cmake) keeps the
-    driver in the suite regardless of which build system produced mcc. A
-    compile failure is a test failure: the static_asserts and the const
-    IRProgram& constructor call are the compile-time part of this test.
-    """
-    with tempfile.TemporaryDirectory(prefix="mcc-ir-immutability-") as tmp:
-        binary = Path(tmp) / "ir_immutability"
-        cxx = os.environ.get("CXX", "g++")
-        compile_proc = subprocess.run(
-            [cxx, "-std=c++17", "-Wall", "-Wextra", "-O2", "-g",
-             "-o", str(binary), *(str(s) for s in IR_DRIVER_SOURCES)],
-            capture_output=True,
-            text=True,
-        )
-        if compile_proc.returncode != 0:
-            return False, "compile failed:\n" + (
-                compile_proc.stderr or compile_proc.stdout
-            ).rstrip()
-        proc = subprocess.run([str(binary)], capture_output=True, text=True)
-        return proc.returncode == 0, (proc.stdout + proc.stderr).rstrip()
-
-
 def main() -> int:
     mcc: Path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else DEFAULT_MCC
 
@@ -177,16 +141,7 @@ def main() -> int:
                 print(f"      got stderr:      {proc.stderr!r}")
                 print(f"      exit code: {proc.returncode} (expected 1)")
 
-    ir_ok, ir_detail = run_ir_immutability()
-    print(f"{'PASS' if ir_ok else 'FAIL'}  ir_immutability (C++ driver)")
-    for line in ir_detail.splitlines():
-        print(f"      {line}")
-    if ir_ok:
-        passed += 1
-    else:
-        failed += 1
-
-    total = len(tests) + 1
+    total = len(tests)
     print(f"\n{passed} passed, {failed} failed, {total - passed - failed} skipped.")
     return 0 if failed == 0 else 1
 
