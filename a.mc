@@ -1,12 +1,13 @@
-int f() {
-    {}
-    { { } }
-    while (a) {}
-    while (a) while (b) { x = x - 1; }
-    { int y = 1; { bool z = true; } }
-    y();
-    g();
+int f(int a, int b)
+{
     return 0;
 }
-int g() { }
-int y() { }
+
+int main()
+{
+    int y = 0;
+    int x = 0;
+
+    y = x - f(x, 3) * 2;
+    return 0;
+}
