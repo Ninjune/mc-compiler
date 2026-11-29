@@ -137,17 +137,23 @@ int IRInterp::exec(int fn, const std::vector<int>& args)
             break;
         }
         case InstrKind::Bin:
-            frame[rinstr.dstSlot] =
-                arith(instr.bop, atomValue(frame, instr.a, rinstr.aSlot),
-                      atomValue(frame, instr.b, rinstr.bSlot));
+        {
+            int aval = atomValue(frame, instr.a, rinstr.aSlot);
+            int bval = atomValue(frame, instr.b, rinstr.bSlot);
+
+            frame[rinstr.dstSlot] = arith(instr.bop, aval, bval);
             pc++;
+
             break;
+        }
         case InstrKind::Call:
         {
             int result = 0;
+
             if (rinstr.calleeIdx == -1) // print
                 os << atomValue(frame, instr.args[0], rinstr.argSlots[0])
                    << '\n';
+
             else if (rinstr.calleeIdx == -2) // read
             {
                 if (!(is >> result))
@@ -266,7 +272,8 @@ int IRInterp::labelTarget(const std::unordered_map<std::string, int>& labels,
 }
 
 
-int IRInterp::atomValue(const std::vector<int>& loc, const Atom& a, int slot)
+// resolves a variable to its value via its slot or just gets the value of num
+int IRInterp::atomValue(const std::vector<int>& frame, const Atom& a, int slot)
 {
-    return std::holds_alternative<int>(a) ? std::get<int>(a) : loc[slot];
+    return std::holds_alternative<int>(a) ? std::get<int>(a) : frame[slot];
 }

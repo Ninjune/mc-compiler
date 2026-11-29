@@ -45,7 +45,7 @@ private:
                            const Atom& a);
     static int labelTarget(const std::unordered_map<std::string, int>& labels,
                            const std::string& l);
-    static int atomValue(const std::vector<int>& loc, const Atom& a, int slot);
+    static int atomValue(const std::vector<int>& frame, const Atom& a, int slot);
 
     const IRProgram& prog;
     std::vector<ResolvedFunction> resolvedFuncs; // parallel to prog.funcs

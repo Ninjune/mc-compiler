@@ -149,7 +149,7 @@ private:
     std::string rename()
     {
         return newvar();
-        //return src + "_" + std::to_string(++varCount);
+        // return src + "_" + std::to_string(++varCount);
     }
 
     void write(Instr i) { currentFunction.code.push_back(std::move(i)); }
@@ -165,7 +165,7 @@ private:
 
     Node* prog;
     IRProgram* out;
-    IRFunction currentFunction;  
+    IRFunction currentFunction;
     STable<std::string> vtable; // source variable -> IR name
     int tmpCount = 0, lblCount = 0, varCount = 0;
 };
