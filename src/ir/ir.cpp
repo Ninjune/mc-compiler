@@ -128,7 +128,7 @@ Atom IR::toVar(Atom a)
     std::string t = newvar();
     write(Instr::move(t, a));
 
-    return Atom::variable(t);
+    return t;
 }
 
 // translation
@@ -150,7 +150,7 @@ void IR::transFun(Node* f)
     {
         const std::string& var = p->children[1]->token->value;
 
-        std::string irName = rename(var);
+        std::string irName = rename();
         vtable.bind(var, irName);
         currentFunction.params.push_back(irName);
     }
@@ -183,7 +183,7 @@ void IR::transStmt(Node* s)
         Atom init = transExp(s->children[2]);
 
         const std::string& var = s->children[1]->token->value;
-        std::string irName = rename(var);
+        std::string irName = rename();
 
         write(Instr::move(irName, init));
         vtable.bind(var, irName);
@@ -286,7 +286,7 @@ Atom IR::transCall(Node* c)
     std::string x = newvar();
     write(Instr::call(x, funName, std::move(args)));
 
-    return Atom::variable(x);
+    return x;
 }
 
 Atom IR::transExp(Node* e)
@@ -300,9 +300,9 @@ Atom IR::transExp(Node* e)
     Terminal t = std::get<Terminal>(e->symbol);
     switch (t)
     {
-    case NUM:   return Atom::num(std::stoi(e->token->value));
-    case TRUE:  return Atom::num(1);
-    case FALSE: return Atom::num(0);
+    case NUM:   return std::stoi(e->token->value);
+    case TRUE:  return 1;
+    case FALSE: return 0;
     case IDENT:
     {
         std::optional<std::string> v = vtable.lookup(e->token->value);
@@ -310,13 +310,13 @@ Atom IR::transExp(Node* e)
         if (!v)
             internalError(e, "unbound variable '" + e->token->value + "'");
 
-        return Atom::variable(*v);
+        return *v;
     }
     case READ:
     {
         std::string x = newvar();
         write(Instr::call(x, "read", {}));
-        return Atom::variable(x);
+        return x;
     }
     default: break;
     }
@@ -329,7 +329,7 @@ Atom IR::transExp(Node* e)
 
         write(Instr::neg(x, a));
 
-        return Atom::variable(x);
+        return x;
     }
 
     // arithmetic
@@ -344,7 +344,7 @@ Atom IR::transExp(Node* e)
 
         write(Instr::bin(x, a, bop, b));
 
-        return Atom::variable(x);
+        return x;
     }
 
     // A bool-valued expression used as a value must produce 1 or 0:
@@ -355,14 +355,14 @@ Atom IR::transExp(Node* e)
         std::string x = newvar();
         std::string ltrue = newlabel(), lfalse = newlabel();
 
-        write(Instr::move(x, Atom::num(1)));
+        write(Instr::move(x, 1));
         transCond(e, ltrue, lfalse);
 
         write(Instr::label(lfalse));
-        write(Instr::move(x, Atom::num(0)));
+        write(Instr::move(x, 0));
         write(Instr::label(ltrue));
 
-        return Atom::variable(x);
+        return x;
     }
 
     internalError(e, "unexpected expression node");
@@ -417,5 +417,5 @@ void IR::transCond(Node* e, const std::string& lt, const std::string& lf)
 
     // bool variable or call: compare against 0
     Atom a = toVar(transExp(e));
-    write(Instr::cond(a, RelOp::Ne, Atom::num(0), lt, lf));
+    write(Instr::cond(a, RelOp::Ne, 0, lt, lf));
 }

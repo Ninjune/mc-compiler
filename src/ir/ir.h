@@ -7,21 +7,10 @@
 #include "../stable.h"
 
 // An atom is a variable or an integer constant.
-struct Atom
-    : std::variant<int, std::string>
+struct Atom : std::variant<int, std::string>
 {
     using variant = std::variant<int, std::string>;
-    using variant::variant;
-
-    static Atom num(int v)
-    {
-        return {v};
-    }
-
-    static Atom variable(const std::string& n)
-    {
-        return {n};
-    }
+    using variant::variant; // inherit base constructors
 
     [[nodiscard]] std::string str() const
     {
@@ -135,7 +124,7 @@ struct IRProgram
 {
     std::vector<IRFunction> funcs;
 
-    std::string toString() const;
+    [[nodiscard]] std::string toString() const;
 };
 
 class IR
@@ -157,7 +146,7 @@ private:
     std::string newvar() { return "t" + std::to_string(++tmpCount); }
     std::string newlabel() { return "L" + std::to_string(++lblCount); }
     // translates a var to ir name
-    std::string rename(const std::string& src)
+    std::string rename()
     {
         return newvar();
         //return src + "_" + std::to_string(++varCount);
