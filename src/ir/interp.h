@@ -41,14 +41,14 @@ private:
     static bool compare(RelOp op, int x, int y);
     static int slotOf(std::unordered_map<std::string, int>& slots,
                       const std::string& v);
-    static void resolveAtom(std::unordered_map<std::string, int>& slots,
-                            const Atom& a, int& outSlot);
+    static int resolveAtom(std::unordered_map<std::string, int>& slots,
+                           const Atom& a);
     static int labelTarget(const std::unordered_map<std::string, int>& labels,
                            const std::string& l);
     static int atomValue(const std::vector<int>& loc, const Atom& a, int slot);
 
     const IRProgram& prog;
-    std::vector<ResolvedFunction> resolved_; // parallel to prog.funcs
+    std::vector<ResolvedFunction> resolvedFuncs; // parallel to prog.funcs
     std::istream& is;
     std::ostream& os;
     int mainIdx = -1;

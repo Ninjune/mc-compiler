@@ -1,36 +1,33 @@
 #pragma once
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 #include "../node.h"
 #include "../stable.h"
 
 // An atom is a variable or an integer constant.
 struct Atom
+    : std::variant<int, std::string>
 {
-    bool isNum = true;
-    int value = 0;
-    std::string var;
+    using variant = std::variant<int, std::string>;
+    using variant::variant;
 
     static Atom num(int v)
     {
-        Atom a;
-        a.isNum = true;
-        a.value = v;
-        return a;
+        return {v};
     }
 
     static Atom variable(const std::string& n)
     {
-        Atom a;
-        a.isNum = false;
-        a.var = n;
-        return a;
+        return {n};
     }
 
     [[nodiscard]] std::string str() const
     {
-        return isNum ? std::to_string(value) : var;
+        return std::holds_alternative<int>(*this)
+                   ? std::to_string(std::get<int>(*this))
+                   : std::get<std::string>(*this);
     }
 };
 

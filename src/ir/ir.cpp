@@ -122,7 +122,7 @@ void IR::internalError(const Node* n, const std::string& msg)
 
 Atom IR::toVar(Atom a)
 {
-    if (!a.isNum)
+    if (!std::holds_alternative<int>(a))
         return a;
 
     std::string t = newvar();
