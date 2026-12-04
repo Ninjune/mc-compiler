@@ -1,4 +1,5 @@
 // File: main.cpp
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <unordered_set>
@@ -17,11 +18,13 @@ int ast(std::string input_file);
 int check(std::string input_file);
 int ir(std::string input_file);
 int runir(std::string input_file);
+int asmgen(std::string input_file, std::string output_file);
 
 
 int main(int argc, char** argv)
 {
     std::string input_file = "tests/part1/bad_char.mc";
+    std::string output_file;
     std::unordered_set<std::string> flags;
 
     // Parse arguments
@@ -35,7 +38,18 @@ int main(int argc, char** argv)
 
     for (int i = 1; i <= argc; i++)
     {
-        if (argv[i][0] == '-' && argv[i][1] == '-')
+        if (std::string(argv[i]) == "-o")
+        {
+            if (i + 1 > argc)
+            {
+                std::cerr << "Invalid arguments!" << "\n";
+
+                return 1;
+            }
+
+            output_file = argv[++i];
+        }
+        else if (argv[i][0] == '-' && argv[i][1] == '-')
             flags.insert(parse_flag(argv[i]));
         else
             input_file = argv[i];
@@ -54,6 +68,9 @@ int main(int argc, char** argv)
         return ir(input_file);
     if (flags.count("run-ir"))
         return runir(input_file);
+
+    if (!output_file.empty())
+        return asmgen(input_file, output_file);
 
     // TODO: ...
 
@@ -253,6 +270,51 @@ int runir(std::string input_file)
     auto* irprog = IR(tree).program();
 
     IRInterp(*irprog).run();
+
+    delete irprog;
+    delete tree;
+
+    return 0;
+}
+
+int asmgen(std::string input_file, std::string output_file)
+{
+    auto* tokens = Lexer(std::move(input_file)).getTokens();
+
+    if (tokens == nullptr)
+        return 1;
+
+    Node* tree = Parser(tokens).getTree();
+
+    if (tree == nullptr)
+        return 1;
+
+    bool err = TypeChecker(tree).getError();
+
+    if (err)
+        return 1;
+
+    auto* irprog = IR(tree).program();
+
+    std::ofstream out(output_file);
+
+    if (!out)
+    {
+        delete irprog;
+        delete tree;
+        return 1;
+    }
+
+    out << ".text\n"
+        << "        jal ra, fn_main\n"
+        << "        li a7, 10\n"
+        << "        ecall\n";
+
+    for (const auto& f : irprog->funcs)
+    {
+        out << "fn_" << f.name << ":\n"
+            << "        ret\n";
+    }
 
     delete irprog;
     delete tree;

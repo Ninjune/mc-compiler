@@ -4,7 +4,8 @@
 Test layout (sibling files next to each *.mc test):
   - *.out  -> expected stdout. Run mcc with --tokens, or --ast when the
               expected output starts with "(program", or --check for
-              part3's OK tests.
+              part3's OK tests. Part5's *.out tests compile with -o to
+              build/part5/<stem>.s and run under RARS (see run_part5).
   - *.err  -> expected stderr. Run mcc with --ast (or --check for part3's
               error tests, handled in main).
   - no sibling -> not a test.
@@ -29,6 +30,8 @@ from typing import Any
 REPO_ROOT: Path = Path(__file__).resolve().parent.parent
 DEFAULT_MCC: Path = REPO_ROOT / "build" / "mcc"
 TESTS_DIR: Path = REPO_ROOT / "tests"
+PART5_ASM_DIR: Path = REPO_ROOT / "build" / "part5"
+RARS_JAR: Path = REPO_ROOT / "rars.jar"
 
 
 def normalize(text: Any) -> str:
@@ -81,6 +84,42 @@ def read_input(mc: Path) -> str | None:
     return in_path.read_text() if in_path.exists() else None
 
 
+def run_part5(mcc: Path, mc: Path) -> tuple[bool, list[str]]:
+    """Part5: compile to build/part5/<stem>.s with -o, run it under RARS.
+
+    mcc must exit 0 and write the .s; RARS runs it (`nc` mode) with the
+    sibling .in as stdin and must exit 0; its stdout is compared to the
+    sibling .out. Returns (passed, FAIL diagnostic lines).
+    """
+    asm_path: Path = PART5_ASM_DIR / (mc.stem + ".s")
+    PART5_ASM_DIR.mkdir(parents=True, exist_ok=True)
+
+    proc = run_mcc(mcc, mc, ["-o", str(asm_path)])
+    diag: list[str] = [f"      mcc exit code: {proc.returncode} (expected 0)"]
+    if proc.returncode != 0:
+        if proc.stderr:
+            diag.append(f"      mcc stderr:   {proc.stderr!r}")
+        return False, diag
+    if not asm_path.exists():
+        diag.append(f"      mcc did not write {asm_path}")
+        return False, diag
+
+    rars = subprocess.run(
+        ["java", "-jar", str(RARS_JAR), "nc", str(asm_path)],
+        capture_output=True,
+        text=True,
+        input=read_input(mc),
+    )
+    expected: str = (mc.parent / (mc.stem + ".out")).read_text()
+    diag.append(f"      expected: {expected!r}")
+    diag.append(f"      got:      {rars.stdout!r}")
+    diag.append(f"      rars exit code: {rars.returncode} (expected 0)")
+    if rars.stderr:
+        diag.append(f"      rars stderr: {rars.stderr!r}")
+    ok = rars.returncode == 0 and normalize(rars.stdout) == normalize(expected)
+    return ok, diag
+
+
 def discover_tests(tests_dir: Path) -> list[Path]:
     tests: list[Path] = []
     for mc in sorted(tests_dir.rglob("*.mc")):
@@ -112,6 +151,18 @@ def main() -> int:
             continue
 
         if out_path.exists():
+            if dirname(mc) == "part5":
+                ok, diag = run_part5(mcc, mc)
+                if ok:
+                    passed += 1
+                    print(f"PASS  {mc.relative_to(TESTS_DIR)}")
+                else:
+                    failed += 1
+                    print(f"FAIL  {mc.relative_to(TESTS_DIR)}")
+                    for line in diag:
+                        print(line)
+                continue
+
             expected: str = out_path.read_text()
             flags = expected_flags(mc)
             proc = run_mcc(mcc, mc, flags, read_input(mc))
