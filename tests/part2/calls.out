@@ -1,0 +1,1 @@
+(program (fun int f (params) (block (call g) (call g 1) (call h (call g 1 (call k)) 2 (read)) (assign x (call f (call f (call f 1)))) (print (call g a (+ b c) (! d) (neg e))) (print (read)) (return (call k)))))

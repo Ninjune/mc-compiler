@@ -1,0 +1,1 @@
+(program (fun int f (params (int a) (bool b)) (block (assign x (- (- a b) (% (/ (* c d) e) 2))) (assign y (* (neg a) (neg (+ b c)))) (assign ok (|| (&& (! p) q) (&& r (! (== s t))))) (if (< a b) (if (< b c) (call g a) (call g b (+ c 1)))) (while (> n 0) (block (assign n (- n 1)))) (return (call h)))))

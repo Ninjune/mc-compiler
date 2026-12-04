@@ -1,0 +1,1 @@
+(program (fun int f (params) (block (assign a (- (- (- b c) d) e)) (assign a (/ (/ b c) d)) (assign a (/ (* (% b c) d) e)) (assign a (+ (- (+ b c) d) e)) (assign p (|| (|| q r) s)) (assign p (&& (&& q r) s)) (return a))))

@@ -1,0 +1,29 @@
+1 INT
+1 BOOL
+1 IF
+1 ELSE
+1 WHILE
+1 RETURN
+1 TRUE
+1 FALSE
+1 PRINT
+1 READ
+2 IDENT intx
+2 IDENT _int
+2 IDENT iF
+2 IDENT Int
+2 IDENT returns
+2 IDENT printf
+2 IDENT read_
+2 IDENT true1
+2 IDENT falsey
+2 IDENT bool2
+2 IDENT whilewhile
+3 IDENT i
+3 IDENT in
+3 IDENT int1
+3 IDENT r
+3 IDENT re
+3 IDENT rea
+3 READ
+4 EOF

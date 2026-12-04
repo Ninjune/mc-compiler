@@ -1,0 +1,1 @@
+(program (fun int f (params) (block (block) (block (block)) (while a (block)) (while a (while b (block (assign x (- x 1))))) (block (decl int y 1) (block (decl bool z true))) (return 0))) (fun int g (params) (block)))

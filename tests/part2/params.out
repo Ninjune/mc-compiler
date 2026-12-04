@@ -1,0 +1,1 @@
+(program (fun int zero (params) (block (return 0))) (fun bool one (params (int a)) (block (return a))) (fun int eight (params (int a) (bool b) (int c) (bool d) (int e) (bool f) (int g) (bool h)) (block (return a))))
