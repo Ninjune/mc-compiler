@@ -32,7 +32,7 @@ private:
     Node* parse();
 
     // token helpers
-    const Token& peek() const { return input->front(); }
+    [[nodiscard]] const Token& peek() const { return input->front(); }
     Token next();
     Token expect(Terminal k);
     [[noreturn]] void fail(const std::string& expected);

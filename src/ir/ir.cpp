@@ -9,11 +9,11 @@ const char* binName(BinOp op)
 {
     switch (op)
     {
-    case BinOp::Add: return "+";
-    case BinOp::Sub: return "-";
-    case BinOp::Mul: return "*";
-    case BinOp::Div: return "/";
-    case BinOp::Rem: return "%";
+    case BinOp::ADD: return "+";
+    case BinOp::SUB: return "-";
+    case BinOp::MUL: return "*";
+    case BinOp::DIV: return "/";
+    case BinOp::REM: return "%";
     }
     return "?";
 }
@@ -22,12 +22,12 @@ const char* relName(RelOp op)
 {
     switch (op)
     {
-    case RelOp::Eq: return "==";
-    case RelOp::Ne: return "!=";
-    case RelOp::Lt: return "<";
-    case RelOp::Le: return "<=";
-    case RelOp::Gt: return ">";
-    case RelOp::Ge: return ">=";
+    case RelOp::EQ: return "==";
+    case RelOp::NE: return "!=";
+    case RelOp::LT: return "<";
+    case RelOp::LE: return "<=";
+    case RelOp::GT: return ">";
+    case RelOp::GE: return ">=";
     }
     return "?";
 }
@@ -36,11 +36,11 @@ bool toBinOp(Terminal t, BinOp& op)
 {
     switch (t)
     {
-    case PLUS:    op = BinOp::Add; return true;
-    case MINUS:   op = BinOp::Sub; return true;
-    case STAR:    op = BinOp::Mul; return true;
-    case SLASH:   op = BinOp::Div; return true;
-    case PERCENT: op = BinOp::Rem; return true;
+    case PLUS:    op = BinOp::ADD; return true;
+    case MINUS:   op = BinOp::SUB; return true;
+    case STAR:    op = BinOp::MUL; return true;
+    case SLASH:   op = BinOp::DIV; return true;
+    case PERCENT: op = BinOp::REM; return true;
     default:      return false;
     }
 }
@@ -49,12 +49,12 @@ bool toRelOp(Terminal t, RelOp& op)
 {
     switch (t)
     {
-    case EQ: op = RelOp::Eq; return true;
-    case NE: op = RelOp::Ne; return true;
-    case LT: op = RelOp::Lt; return true;
-    case LE: op = RelOp::Le; return true;
-    case GT: op = RelOp::Gt; return true;
-    case GE: op = RelOp::Ge; return true;
+    case EQ: op = RelOp::EQ; return true;
+    case NE: op = RelOp::NE; return true;
+    case LT: op = RelOp::LT; return true;
+    case LE: op = RelOp::LE; return true;
+    case GT: op = RelOp::GT; return true;
+    case GE: op = RelOp::GE; return true;
     default: return false;
     }
 }
@@ -76,34 +76,34 @@ std::string IRProgram::toString() const
         {
             os << "  ";
 
-            if (i.kind != InstrKind::Label)
+            if (i.kind != InstrKind::LABEL)
                 os << "  ";
 
             switch (i.kind)
             {
-            case InstrKind::Label: os << "LABEL " << i.l1 << "\n"; break;
-            case InstrKind::Move:
+            case InstrKind::LABEL: os << "LABEL " << i.l1 << "\n"; break;
+            case InstrKind::MOVE:
                 os << i.dst << " := " << i.a.str() << "\n";
                 break;
-            case InstrKind::Neg:
+            case InstrKind::NEG:
                 os << i.dst << " := - " << i.a.str() << "\n";
                 break;
-            case InstrKind::Bin:
+            case InstrKind::BIN:
                 os << i.dst << " := " << i.a.str() << " " << binName(i.bop)
                    << " " << i.b.str() << "\n";
                 break;
-            case InstrKind::Call:
+            case InstrKind::CALL:
                 os << i.dst << " := CALL " << i.callee << "(";
                 for (size_t k = 0; k < i.args.size(); k++)
                     os << (k ? ", " : "") << i.args[k].str();
                 os << ")\n";
                 break;
-            case InstrKind::If:
+            case InstrKind::IF:
                 os << "IF " << i.a.str() << " " << relName(i.rop) << " "
                    << i.b.str() << " THEN " << i.l1 << " ELSE " << i.l2 << "\n";
                 break;
-            case InstrKind::Goto:   os << "GOTO " << i.l1 << "\n"; break;
-            case InstrKind::Return: os << "RETURN " << i.a.str() << "\n"; break;
+            case InstrKind::GOTO:   os << "GOTO " << i.l1 << "\n"; break;
+            case InstrKind::RETURN: os << "RETURN " << i.a.str() << "\n"; break;
             }
         }
         os << "END\n";
@@ -116,7 +116,7 @@ std::string IRProgram::toString() const
 void IR::internalError(const Node* n, const std::string& msg)
 {
     throw std::runtime_error("internal error: line " +
-                             std::to_string(n->lineNum) + ": " + msg);
+                             std::to_string(n->line_num) + ": " + msg);
 }
 
 
@@ -141,8 +141,8 @@ void IR::transProgram()
 // FunDecl: children = { Type, IDENT, Params, Block }
 void IR::transFun(Node* f)
 {
-    currentFunction = IRFunction();
-    currentFunction.name = f->children[1]->token->value;
+    current_function = IRFunction();
+    current_function.name = f->children[1]->token->value;
 
     vtable.enter();
 
@@ -150,16 +150,16 @@ void IR::transFun(Node* f)
     {
         const std::string& var = p->children[1]->token->value;
 
-        std::string irName = rename();
-        vtable.bind(var, irName);
-        currentFunction.params.push_back(irName);
+        std::string ir_name = rename();
+        vtable.bind(var, ir_name);
+        current_function.params.push_back(ir_name);
     }
     transStmt(f->children[3]);
     // The type checker guarantees every path returns
 
     vtable.exit();
 
-    out->funcs.push_back(std::move(currentFunction));
+    out->funcs.push_back(std::move(current_function));
 }
 
 void IR::transStmt(Node* s)
@@ -183,10 +183,10 @@ void IR::transStmt(Node* s)
         Atom init = transExp(s->children[2]);
 
         const std::string& var = s->children[1]->token->value;
-        std::string irName = rename();
+        std::string ir_name = rename();
 
-        write(Instr::move(irName, init));
-        vtable.bind(var, irName);
+        write(Instr::move(ir_name, init));
+        vtable.bind(var, ir_name);
 
         return;
     }
@@ -277,14 +277,14 @@ void IR::transStmt(Node* s)
 Atom IR::transCall(Node* c)
 {
     std::vector<Atom> args;
-    std::string funName = c->children[0]->token->value;
+    std::string fun_name = c->children[0]->token->value;
 
     // translate the arguments
     for (size_t i = 1; i < c->children.size(); i++)
         args.push_back(transExp(c->children[i]));
 
     std::string x = newvar();
-    write(Instr::call(x, funName, std::move(args)));
+    write(Instr::call(x, fun_name, std::move(args)));
 
     return x;
 }
@@ -417,5 +417,5 @@ void IR::transCond(Node* e, const std::string& lt, const std::string& lf)
 
     // bool variable or call: compare against 0
     Atom a = toVar(transExp(e));
-    write(Instr::cond(a, RelOp::Ne, 0, lt, lf));
+    write(Instr::cond(a, RelOp::NE, 0, lt, lf));
 }

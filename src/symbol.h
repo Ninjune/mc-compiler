@@ -4,8 +4,8 @@
 #include "token.h"
 
 using Terminal = TokenKind;
-
-enum NonTerminal {
+// NOLINTBEGIN
+enum NonTerminal { 
     S,
     Program,
     FunDecls,
@@ -42,6 +42,7 @@ enum NonTerminal {
     Call,
     NTermSize
 };
+// NOLINTEND
 
 using Symbol = std::variant<NonTerminal, Terminal>;
 

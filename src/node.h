@@ -8,7 +8,7 @@ class Node
 {
 public:
     Node(int line, Symbol s)
-        : lineNum(line), symbol(s)
+        : line_num(line), symbol(s)
     {}
 
     ~Node()
@@ -23,7 +23,7 @@ public:
     Node& operator=(const Node&) = delete;
 
     std::vector<Node*> children;
-    int lineNum;
+    int line_num;
     Symbol symbol;
     std::optional<Token> token; // only has if its a terminal
 };

@@ -92,7 +92,7 @@ int tokens(std::string input_file)
 int tables()
 {
     std::cout << "First: \n";
-    for (auto& r : grammar.getFirst())
+    for (auto& r : GRAMMAR.getFirst())
     {
         std::cout << symToStr(r.first) << ": {";
         bool first = true;
@@ -107,7 +107,7 @@ int tables()
     }
 
     std::cout << "\nFollow: \n";
-    for (auto& r : grammar.getFollow())
+    for (auto& r : GRAMMAR.getFollow())
     {
         std::cout << symToStr(r.first) << ": {";
         bool first = true;
@@ -122,7 +122,7 @@ int tables()
     }
 
     std::cout << "\nParse table: \n";
-    for (auto& nTerm : grammar.getParse())
+    for (auto& nTerm : GRAMMAR.getParse())
     {
         std::string A = symToStr(nTerm.first);
         for (auto& term : nTerm.second)
@@ -166,7 +166,7 @@ int ast(std::string input_file)
     if (tokens == nullptr)
         return 1;
 
-    Parser p = Parser(tokens);
+    auto p = Parser(tokens);
     Node* tree = p.getTree();
 
     if (tree == nullptr)

@@ -6,15 +6,15 @@
 #include <unordered_map>
 #include "../util.h"
 
-static const std::unordered_map<std::string, TokenKind> keywords = {
+static const std::unordered_map<std::string, TokenKind> KEYWORDS = {
     {"int", INT},     {"bool", BOOL},     {"if", IF},     {"else", ELSE},
     {"while", WHILE}, {"return", RETURN}, {"true", TRUE}, {"false", FALSE},
     {"print", PRINT}, {"read", READ},
 };
-static const std::unordered_map<std::string, TokenKind> twoCharOps = {
+static const std::unordered_map<std::string, TokenKind> TWO_CHAR_OPS = {
     {"<=", LE}, {">=", GE}, {"==", EQ}, {"!=", NE}, {"&&", AND}, {"||", OR},
 };
-static const std::unordered_map<char, TokenKind> oneCharOps = {
+static const std::unordered_map<char, TokenKind> ONE_CHAR_OPS = {
     {'+', PLUS},   {'-', MINUS},  {'*', STAR},   {'/', SLASH},  {'%', PERCENT},
     {'<', LT},     {'>', GT},     {'!', NOT},    {'=', ASSIGN}, {'(', LPAREN},
     {')', RPAREN}, {'{', LBRACE}, {'}', RBRACE}, {',', COMMA},  {';', SEMI},
@@ -58,32 +58,32 @@ bool Lexer::skipTrivia()
         if (c == '\n')
         {
             line++;
-            curI++;
+            cur_i++;
         }
         else if (isspace((unsigned char)c))
         {
-            curI++;
+            cur_i++;
         }
         else if (c == '/' && peek(1) == '/')
             while (!atEnd() && peek() != '\n')
-                curI++; // newline handled next loop
+                cur_i++; // newline handled next loop
         else if (c == '/' && peek(1) == '*')
         {
-            int startLine = line;
-            curI += 2;
+            int start_line = line;
+            cur_i += 2;
             while (!(peek() == '*' && peek(1) == '/'))
             {
                 if (atEnd())
                 {
-                    line = startLine;
+                    line = start_line;
                     error("unended comment", line);
                     return false;
                 }
                 if (peek() == '\n')
                     line++;
-                curI++;
+                cur_i++;
             }
-            curI += 2;
+            cur_i += 2;
         }
         else
             break;
@@ -93,16 +93,16 @@ bool Lexer::skipTrivia()
 
 bool Lexer::scanToken()
 {
-    unsigned start = curI;
+    unsigned start = cur_i;
     char c = peek();
 
     if (isalpha((unsigned char)c) || c == '_')
     {
         while (isalnum((unsigned char)peek()) || peek() == '_')
-            curI++;
-        std::string word = input.substr(start, curI - start);
-        auto it = keywords.find(word);
-        if (it != keywords.end())
+            cur_i++;
+        std::string word = input.substr(start, cur_i - start);
+        auto it = KEYWORDS.find(word);
+        if (it != KEYWORDS.end())
             addToken(it->second);
         else
             addToken(IDENT, word);
@@ -112,8 +112,8 @@ bool Lexer::scanToken()
     if (isdigit((unsigned char)c))
     {
         while (isdigit((unsigned char)peek()))
-            curI++;
-        std::string digits = input.substr(start, curI - start);
+            cur_i++;
+        std::string digits = input.substr(start, cur_i - start);
         try
         {
             addToken(NUM, std::to_string(std::stoi(digits)));
@@ -126,19 +126,19 @@ bool Lexer::scanToken()
         return true;
     }
 
-    auto two = twoCharOps.find(input.substr(curI, 2));
-    if (two != twoCharOps.end())
+    auto two = TWO_CHAR_OPS.find(input.substr(cur_i, 2));
+    if (two != TWO_CHAR_OPS.end())
     {
         addToken(two->second);
-        curI += 2;
+        cur_i += 2;
         return true;
     }
 
-    auto one = oneCharOps.find(c);
-    if (one != oneCharOps.end())
+    auto one = ONE_CHAR_OPS.find(c);
+    if (one != ONE_CHAR_OPS.end())
     {
         addToken(one->second);
-        curI++;
+        cur_i++;
         return true;
     }
 
@@ -149,11 +149,11 @@ bool Lexer::scanToken()
 
 int Lexer::readFile()
 {
-    std::ifstream file(inputFilePath);
+    std::ifstream file(input_file_path);
 
     if (!file.is_open())
     {
-        std::cerr << "Could not open the input file! Path: " << inputFilePath;
+        std::cerr << "Could not open the input file! Path: " << input_file_path;
         return 1;
     }
 

@@ -8,7 +8,7 @@
 // extracts file name from path
 inline std::string extractFileName(std::string path)
 {
-    std::string fileName;
+    std::string file_name;
 
     unsigned int end = path.size() - 1;
 
@@ -16,9 +16,9 @@ inline std::string extractFileName(std::string path)
         end--;
 
     for (unsigned int i = 0; i < end; i++)
-        fileName += path[i];
+        file_name += path[i];
 
-    return fileName;
+    return file_name;
 }
 
 

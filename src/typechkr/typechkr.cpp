@@ -34,25 +34,25 @@ void TypeChecker::checkProgram()
             fail(f, "function '" + name + "' has more than 8 parameters");
 
         std::vector<Type> pts;
-        std::unordered_set<std::string> seenParams;
+        std::unordered_set<std::string> seen_params;
 
         for (Node* p : params->children)
         {
             const std::string& pn = idName(p->children[1]);
 
-            if (!seenParams.insert(pn).second)
+            if (!seen_params.insert(pn).second)
                 fail(p, "duplicate parameter '" + pn + "' in function '" +
                             name + "'");
 
             pts.push_back(typeOf(p->children[0]));
         }
-        paramTypes[name] = std::move(pts);
+        param_types[name] = std::move(pts);
     }
 
     // main must exist: int main() with no parameters.
-    auto mainRet = ftable.lookup("main");
+    auto main_ret = ftable.lookup("main");
 
-    if (!mainRet || *mainRet != Type::INT || !paramTypes["main"].empty())
+    if (!main_ret || *main_ret != Type::INT || !param_types["main"].empty())
         fail(prog, "program must define 'int main()' with no parameters");
 
     // Pass 2: check bodies.
@@ -63,7 +63,7 @@ void TypeChecker::checkProgram()
 
 void TypeChecker::checkFun(Node* fun)
 {
-    currentReturn = typeOf(fun->children[0]);
+    current_return = typeOf(fun->children[0]);
     Node* params = fun->children[2];
     Node* body = fun->children[3];
 
@@ -98,17 +98,17 @@ void TypeChecker::checkStmt(Node* stmt)
             return;
         case Decl:
         {
-            Type declaredType = typeOf(stmt->children[0]);
+            Type declared_type = typeOf(stmt->children[0]);
             const std::string& x = idName(stmt->children[1]);
-            Type initType =
+            Type init_type =
                 checkExp(stmt->children[2]); // before bind: x not in scope yet
 
-            if (initType != declaredType)
+            if (init_type != declared_type)
                 fail(stmt, std::string("cannot initialize ") +
-                               name(declaredType) + " variable '" + x +
-                               "' with " + name(initType));
+                               name(declared_type) + " variable '" + x +
+                               "' with " + name(init_type));
 
-            if (!vtable.bind(x, declaredType))
+            if (!vtable.bind(x, declared_type))
                 fail(stmt,
                      "variable '" + x + "' is already declared in this block");
 
@@ -154,7 +154,7 @@ void TypeChecker::checkStmt(Node* stmt)
             checkStmt(stmt->children[1]);
             return;
         case RETURN:
-            expect(stmt->children[0], currentReturn, "return value");
+            expect(stmt->children[0], current_return, "return value");
             return;
         case PRINT:
             expect(stmt->children[0], Type::INT, "print argument");
@@ -252,7 +252,7 @@ TypeChecker::Type TypeChecker::checkCall(Node* call)
     if (!ret)
         fail(call, "undefined function '" + f + "'");
 
-    const std::vector<Type>& params = paramTypes[f];
+    const std::vector<Type>& params = param_types[f];
 
     unsigned int nargs = call->children.size() - 1;
 
@@ -293,5 +293,5 @@ bool TypeChecker::alwaysReturns(const Node* s)
 
 void TypeChecker::fail(const Node* n, const std::string& msg)
 {
-    throw TypeError {n->lineNum, msg};
+    throw TypeError {n->line_num, msg};
 }

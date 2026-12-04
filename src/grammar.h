@@ -45,20 +45,20 @@ private:
             changed = false;
             for (unsigned int symbol = S; symbol < NTermSize; symbol++)
             {
-                NonTerminal nt = (NonTerminal)symbol;
+                auto nt = (NonTerminal)symbol;
                 // iter through
                 for (const auto& rhs : rules.at(nt))
                 {
-                    bool allNullable = true;
+                    bool all_nullable = true;
                     for (const auto& s : rhs)
                     {
                         if (!nullables.count(s))
                         {
-                            allNullable = false;
+                            all_nullable = false;
                             break;
                         }
                     }
-                    if (allNullable && !nullables.count(nt))
+                    if (all_nullable && !nullables.count(nt))
                     {
                         nullables.insert(nt);
                         changed = true;
@@ -96,13 +96,13 @@ private:
                 for (auto& alternate : rhs)
                 {
                     // epsilon check
-                    bool allNullable = true;
+                    bool all_nullable = true;
 
                     for (const Symbol& sym : alternate)
                         if (!nullable.count(sym))
-                            allNullable = false;
+                            all_nullable = false;
 
-                    if (!first[lhs].count(EPSILON) && allNullable)
+                    if (!first[lhs].count(EPSILON) && all_nullable)
                         if (first[lhs].insert(EPSILON).second)
                             changed = true;
 
@@ -117,11 +117,11 @@ private:
                         }
                         else // NT
                         {
-                            const NonTerminal nonTerminal =
+                            const NonTerminal non_terminal =
                                 std::get<NonTerminal>(sym);
                             // put the terminals from the NT's first into this
                             // first set
-                            for (const Terminal terminal : first[nonTerminal])
+                            for (const Terminal terminal : first[non_terminal])
                             {
                                 if (terminal == EPSILON)
                                     continue;
@@ -185,43 +185,43 @@ private:
                         if (!std::holds_alternative<NonTerminal>(alternate[i]))
                             continue;
 
-                        const NonTerminal B =
+                        const NonTerminal b =
                             std::get<NonTerminal>(alternate[i]);
                         std::vector<Symbol> beta;
 
                         for (size_t j = i + 1; j < alternate.size(); ++j)
                             beta.push_back(alternate[j]);
 
-                        auto& followB = follow[B];
+                        auto& follow_b = follow[b];
 
                         if (!beta.empty())
                         {
                             // A -> alpha B beta, beta != epsilon:
                             // FOLLOW(B) := FOLLOW(B) U (FIRST(beta) -
                             // {epsilon})
-                            const std::set<Terminal> betaFirst =
+                            const std::set<Terminal> beta_first =
                                 firstOfSymbolList(beta);
-                            for (const Terminal t : betaFirst)
+                            for (const Terminal t : beta_first)
                             {
                                 if (t == EPSILON)
                                     continue;
-                                if (followB.insert(t).second)
+                                if (follow_b.insert(t).second)
                                     changed = true;
                             }
 
                             // epsilon in FIRST(beta):
                             // FOLLOW(B) := FOLLOW(B) U FOLLOW(A)
-                            const auto followA = follow[lhs];
-                            if (betaFirst.count(EPSILON))
-                                for (const Terminal t : followA)
-                                    if (followB.insert(t).second)
+                            const auto follow_a = follow[lhs];
+                            if (beta_first.count(EPSILON))
+                                for (const Terminal t : follow_a)
+                                    if (follow_b.insert(t).second)
                                         changed = true;
                         }
                         else // A -> alpha B: FOLLOW(B) := FOLLOW(B) U FOLLOW(A)
                         {
-                            const auto followA = follow[lhs];
-                            for (const Terminal t : followA)
-                                if (followB.insert(t).second)
+                            const auto follow_a = follow[lhs];
+                            for (const Terminal t : follow_a)
+                                if (follow_b.insert(t).second)
                                     changed = true;
                         }
                     }
@@ -235,7 +235,7 @@ private:
     ParseMap genParse() const
     {
         // initialize M
-        ParseMap M;
+        ParseMap M; // NOLINT
 
         for (int i = S; i < NTermSize; i++)
             for (int j = 0; j <= _EOF; j++)
@@ -244,20 +244,21 @@ private:
         // for each A ∈ N
         for (int i = S; i < NTermSize; i++)
         {
-            NonTerminal A = (NonTerminal)i;
+            const auto A = (NonTerminal)i; // NOLINT
             const RuleRHS& alternates = rules.at(A);
             // for each production A → α
+
             for (const std::vector<Symbol>& alpha : alternates)
             {
                 // if a ∈ FIRST(α)
-                auto firstAlpha = firstOfSymbolList(alpha);
+                auto first_alpha = firstOfSymbolList(alpha);
 
                 // and a != ε
-                for (const Terminal& a : firstAlpha)
+                for (const Terminal& a : first_alpha)
                     if (a != EPSILON)
                         M[A][a].insert(alpha); // then M[A, a] = M[A, a] ∪ {α}
 
-                if (firstAlpha.count(EPSILON)) // if ε ∈ FIRST(α)
+                if (first_alpha.count(EPSILON)) // if ε ∈ FIRST(α)
                     for (const Terminal& b :
                          follow.at(A))         // then for each b ∈ FOLLOW(A)
                         M[A][b].insert(alpha); // M[A, b] = M[A, b] ∪ {α}
@@ -274,7 +275,7 @@ private:
     ParseMap parse;
 };
 
-static const Grammar grammar({
+static const Grammar GRAMMAR({
     {S, {{Program, _EOF}}},
     {Program, {{FunDecls}}},
     {FunDecls, {{FunDecl, FunDecls}, {}}},
