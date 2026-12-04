@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <unordered_map>
+#include <vector>
 #include "../ir/ir.h"
 
 // Translates an IRProgram into RV32IM assembly (spec §7, design.md).
@@ -17,7 +18,7 @@ public:
     // Throws std::runtime_error on a call shape that cannot be encoded.
     std::string run();
 private:
-    void genFunction(const IRFunction& f, std::string& out);
+    void genFunction(const IRFunction& f, std::vector<std::string>& out);
     static void resolveInstr(const Instr& instr,
                              std::unordered_map<std::string, int>& slots);
     static void resolveAtom(const Atom& a,
@@ -27,12 +28,15 @@ private:
     static std::string mangle(const std::string& fn, const std::string& label);
     static int frameSize(int num_vars);
     static std::string offsetOf(int slot);
+    // leading whitespace for a nesting level; instruction bodies sit one
+    // level in, labels and function headers at level 0
+    static std::string indent(int depth);
     static void loadAtom(const Atom& a, const std::string& reg,
                          const std::unordered_map<std::string, int>& slots,
-                         std::string& out);
+                         std::vector<std::string>& out);
     static void storeVar(const std::string& var, const std::string& reg,
                          const std::unordered_map<std::string, int>& slots,
-                         std::string& out);
+                         std::vector<std::string>& out);
 
     IRProgram* prog;
 };

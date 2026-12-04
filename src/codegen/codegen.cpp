@@ -5,19 +5,23 @@
 
 std::string Codegen::run()
 {
-    std::string out = ".text\n"
-                      "        jal ra, fn_main\n"
-                      "        li a7, 10\n"
-                      "        ecall\n";
+    std::vector<std::string> lines = {
+        indent(0) + ".text", indent(1) + "jal ra, fn_main",
+        indent(1) + "li a7, 10", indent(1) + "ecall"};
 
     for (const auto& f : prog->funcs)
-        genFunction(f, out);
+        genFunction(f, lines);
+
+    // one '\n' after every line, including the last
+    std::string out;
+    for (const std::string& line : lines)
+        out += line + '\n';
 
     return out;
 }
 
 
-void Codegen::genFunction(const IRFunction& f, std::string& out)
+void Codegen::genFunction(const IRFunction& f, std::vector<std::string>& out)
 {
     // params occupy the first slots, remaining vars get slots on first
     // appearance (same order the interpreter resolves them in)
@@ -30,15 +34,15 @@ void Codegen::genFunction(const IRFunction& f, std::string& out)
 
     const int n = frameSize(static_cast<int>(slots.size()));
 
-    out += "fn_" + f.name + ":\n";
-    out += "        addi sp, sp, -" + std::to_string(n) + "\n";
-    out += "        sw ra, " + std::to_string(n - 4) + "(sp)\n";
-    out += "        sw s0, " + std::to_string(n - 8) + "(sp)\n";
-    out += "        addi s0, sp, " + std::to_string(n) + "\n";
+    out.push_back("fn_" + f.name + ":");
+    out.push_back(indent(1) + "addi sp, sp, -" + std::to_string(n));
+    out.push_back(indent(1) + "sw ra, " + std::to_string(n - 4) + "(sp)");
+    out.push_back(indent(1) + "sw s0, " + std::to_string(n - 8) + "(sp)");
+    out.push_back(indent(1) + "addi s0, sp, " + std::to_string(n));
 
     for (size_t i = 0; i < f.params.size(); i++)
-        out += "        sw a" + std::to_string(i) + ", " +
-               offsetOf(static_cast<int>(i)) + "\n";
+        out.push_back(indent(1) + "sw a" + std::to_string(i) + ", " +
+                      offsetOf(static_cast<int>(i)));
 
     int scratch = 0; // fresh counter per function
 
@@ -46,7 +50,9 @@ void Codegen::genFunction(const IRFunction& f, std::string& out)
     {
         switch (instr.kind)
         {
-        case InstrKind::LABEL: out += mangle(f.name, instr.l1) + ":\n"; break;
+        case InstrKind::LABEL:
+            out.push_back(mangle(f.name, instr.l1) + ":");
+            break;
 
         case InstrKind::MOVE:
             loadAtom(instr.a, "t0", slots, out);
@@ -55,7 +61,7 @@ void Codegen::genFunction(const IRFunction& f, std::string& out)
 
         case InstrKind::NEG:
             loadAtom(instr.a, "t0", slots, out);
-            out += "        neg t0, t0\n";
+            out.push_back(indent(1) + "neg t0, t0");
             storeVar(instr.dst, "t0", slots, out);
             break;
 
@@ -67,8 +73,8 @@ void Codegen::genFunction(const IRFunction& f, std::string& out)
                                                   "rem"};
             loadAtom(instr.a, "t0", slots, out);
             loadAtom(instr.b, "t1", slots, out);
-            out += std::string("        ") +
-                   BIN_OPS[static_cast<int>(instr.bop)] + " t0, t0, t1\n";
+            out.push_back(indent(1) + BIN_OPS[static_cast<int>(instr.bop)] +
+                          " t0, t0, t1");
             storeVar(instr.dst, "t0", slots, out);
             break;
         }
@@ -85,12 +91,11 @@ void Codegen::genFunction(const IRFunction& f, std::string& out)
 
             // range-safe pattern: the conditional branch only ever targets the
             // adjacent scratch label; both real targets are reached with `j`
-            out += std::string("        ") +
-                   BRANCHES[static_cast<int>(instr.rop)] + " t0, t1, " + cond +
-                   "\n";
-            out += "        j " + mangle(f.name, instr.l2) + "\n"; // ELSE
-            out += cond + ":\n";
-            out += "        j " + mangle(f.name, instr.l1) + "\n"; // THEN
+            out.push_back(indent(1) + BRANCHES[static_cast<int>(instr.rop)] +
+                          " t0, t1, " + cond);
+            out.push_back(indent(1) + "j " + mangle(f.name, instr.l2)); // ELSE
+            out.push_back(cond + ":");
+            out.push_back(indent(1) + "j " + mangle(f.name, instr.l1)); // THEN
             break;
         }
 
@@ -98,16 +103,16 @@ void Codegen::genFunction(const IRFunction& f, std::string& out)
             if (instr.callee == "print")
             {
                 loadAtom(instr.args[0], "a0", slots, out);
-                out += "        li a7, 1\n"
-                       "        ecall\n"
-                       "        li a0, 10\n"
-                       "        li a7, 11\n"
-                       "        ecall\n";
+                out.push_back(indent(1) + "li a7, 1");
+                out.push_back(indent(1) + "ecall");
+                out.push_back(indent(1) + "li a0, 10");
+                out.push_back(indent(1) + "li a7, 11");
+                out.push_back(indent(1) + "ecall");
             }
             else if (instr.callee == "read")
             {
-                out += "        li a7, 5\n"
-                       "        ecall\n";
+                out.push_back(indent(1) + "li a7, 5");
+                out.push_back(indent(1) + "ecall");
                 storeVar(instr.dst, "a0", slots, out);
             }
             else
@@ -121,21 +126,21 @@ void Codegen::genFunction(const IRFunction& f, std::string& out)
 
                 for (size_t k = 0; k < instr.args.size(); k++)
                     loadAtom(instr.args[k], ARG_REGS[k], slots, out);
-                out += "        jal ra, fn_" + instr.callee + "\n";
+                out.push_back(indent(1) + "jal ra, fn_" + instr.callee);
                 storeVar(instr.dst, "a0", slots, out);
             }
             break;
 
         case InstrKind::GOTO:
-            out += "        j " + mangle(f.name, instr.l1) + "\n";
+            out.push_back(indent(1) + "j " + mangle(f.name, instr.l1));
             break;
 
         case InstrKind::RETURN:
             loadAtom(instr.a, "a0", slots, out);
-            out += "        lw ra, -4(s0)\n"
-                   "        mv sp, s0\n"
-                   "        lw s0, -8(sp)\n"
-                   "        ret\n";
+            out.push_back(indent(1) + "lw ra, -4(s0)");
+            out.push_back(indent(1) + "mv sp, s0");
+            out.push_back(indent(1) + "lw s0, -8(sp)");
+            out.push_back(indent(1) + "ret");
             break;
         }
     }
@@ -219,21 +224,28 @@ std::string Codegen::offsetOf(int slot)
 }
 
 
+std::string Codegen::indent(int depth)
+{
+    std::string spaces(static_cast<std::string::size_type>(depth) * 8, ' ');
+    return spaces;
+}
+
+
 void Codegen::loadAtom(const Atom& a, const std::string& reg,
                        const std::unordered_map<std::string, int>& slots,
-                       std::string& out)
+                       std::vector<std::string>& out)
 {
     if (std::holds_alternative<int>(a))
-        out += "        li " + reg + ", " + a.str() + "\n";
+        out.push_back(indent(1) + "li " + reg + ", " + a.str());
     else
-        out += "        lw " + reg + ", " +
-               offsetOf(slots.at(std::get<std::string>(a))) + "\n";
+        out.push_back(indent(1) + "lw " + reg + ", " +
+                      offsetOf(slots.at(std::get<std::string>(a))));
 }
 
 
 void Codegen::storeVar(const std::string& var, const std::string& reg,
                        const std::unordered_map<std::string, int>& slots,
-                       std::string& out)
+                       std::vector<std::string>& out)
 {
-    out += "        sw " + reg + ", " + offsetOf(slots.at(var)) + "\n";
+    out.push_back(indent(1) + "sw " + reg + ", " + offsetOf(slots.at(var)));
 }
