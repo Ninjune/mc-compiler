@@ -1,0 +1,1 @@
+(program (fun bool f (params (int n)) (block (decl int a 1) (decl bool b (&& (< a 2) (! false))) (assign a 2) (decl int c (* a (+ a 1))) (decl bool d (== b (!= c 6))) (return d))))

@@ -1,0 +1,1 @@
+(program (fun int f (params) (block (if a (if b (assign x 1) (assign x 2))) (if a (block (if b (assign x 1))) (assign x 2)) (if a (assign x 1) (if b (assign x 2) (if c (assign x 3) (assign x 4)))) (if a (if b (if c (assign x 1) (assign x 2)) (assign x 3))) (return x))))

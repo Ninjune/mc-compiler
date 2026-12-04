@@ -1,0 +1,1 @@
+(program (fun int f (params) (block (assign x (! (! a))) (assign x (neg (neg (neg a)))) (assign x (neg (neg a))) (assign x (! (neg a))) (assign x (neg (! a))) (assign x (* (neg 5) (neg 6))) (return (neg x)))))
