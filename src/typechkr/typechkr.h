@@ -29,9 +29,9 @@ private:
 
     static bool alwaysReturns(const Node* s);
 
-    static Type typeOf(const Node* typeNode)
+    static Type typeOf(const Node* type_node)
     {
-        return typeNode->isSymbol(INT) ? Type::INT : Type::BOOL;
+        return type_node->isSymbol(INT) ? Type::INT : Type::BOOL;
     }
 
     void expect(Node* e, Type want, const std::string& what)
@@ -51,7 +51,7 @@ private:
     Node* prog;
     STable<Type> ftable;
     STable<Type> vtable;
-    Type currentReturn = Type::INT;
+    Type current_return = Type::INT;
     bool err = false;
-    std::unordered_map<std::string, std::vector<Type>> paramTypes;
+    std::unordered_map<std::string, std::vector<Type>> param_types;
 };

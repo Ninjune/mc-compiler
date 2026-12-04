@@ -48,8 +48,8 @@ private:
     static int atomValue(const std::vector<int>& frame, const Atom& a, int slot);
 
     const IRProgram& prog;
-    std::vector<ResolvedFunction> resolvedFuncs; // parallel to prog.funcs
+    std::vector<ResolvedFunction> resolved_funcs; // parallel to prog.funcs
     std::istream& is;
     std::ostream& os;
-    int mainIdx = -1;
+    int main_idx = -1;
 };

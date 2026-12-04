@@ -15,7 +15,7 @@ IRInterp::IRInterp(const IRProgram& p, std::istream& in, std::ostream& out)
 
 int IRInterp::run()
 {
-    int r = exec(mainIdx, {});
+    int r = exec(main_idx, {});
 
     os.flush();
     return r;
@@ -32,13 +32,13 @@ void IRInterp::resolve()
     if (!ftable.count("main"))
         throw std::runtime_error("no main function");
 
-    mainIdx = ftable["main"];
-    resolvedFuncs.resize(prog.funcs.size());
+    main_idx = ftable["main"];
+    resolved_funcs.resize(prog.funcs.size());
 
     for (size_t fi = 0; fi < prog.funcs.size(); fi++)
     {
         const IRFunction& f = prog.funcs[fi];
-        ResolvedFunction& rf = resolvedFuncs[fi];
+        ResolvedFunction& rf = resolved_funcs[fi];
         rf.code.resize(f.code.size());
 
         std::unordered_map<std::string, int> slots;
@@ -48,7 +48,7 @@ void IRInterp::resolve()
 
         std::unordered_map<std::string, int> labels;
         for (size_t i = 0; i < f.code.size(); i++)
-            if (f.code[i].kind == InstrKind::Label)
+            if (f.code[i].kind == InstrKind::LABEL)
                 labels[f.code[i].l1] = static_cast<int>(i);
 
         for (size_t i = 0; i < f.code.size(); i++)
@@ -58,18 +58,18 @@ void IRInterp::resolve()
 
             switch (instr.kind)
             {
-            case InstrKind::Label: break;
-            case InstrKind::Move:
-            case InstrKind::Neg:
+            case InstrKind::LABEL: break;
+            case InstrKind::MOVE:
+            case InstrKind::NEG:
                 ri.dstSlot = slotOf(slots, instr.dst);
                 ri.aSlot = resolveAtom(slots, instr.a);
                 break;
-            case InstrKind::Bin:
+            case InstrKind::BIN:
                 ri.dstSlot = slotOf(slots, instr.dst);
                 ri.aSlot = resolveAtom(slots, instr.a);
                 ri.bSlot = resolveAtom(slots, instr.b);
                 break;
-            case InstrKind::Call:
+            case InstrKind::CALL:
                 ri.dstSlot = slotOf(slots, instr.dst);
                 ri.argSlots.resize(instr.args.size());
                 for (size_t k = 0; k < instr.args.size(); k++)
@@ -87,16 +87,16 @@ void IRInterp::resolve()
                     ri.calleeIdx = it->second;
                 }
                 break;
-            case InstrKind::If:
+            case InstrKind::IF:
                 ri.aSlot = resolveAtom(slots, instr.a);
                 ri.bSlot = resolveAtom(slots, instr.b);
                 ri.jump1 = labelTarget(labels, instr.l1);
                 ri.jump2 = labelTarget(labels, instr.l2);
                 break;
-            case InstrKind::Goto:
+            case InstrKind::GOTO:
                 ri.jump1 = labelTarget(labels, instr.l1);
                 break;
-            case InstrKind::Return:
+            case InstrKind::RETURN:
                 ri.aSlot = resolveAtom(slots, instr.a);
                 break;
             }
@@ -109,7 +109,7 @@ void IRInterp::resolve()
 int IRInterp::exec(int fn, const std::vector<int>& args)
 {
     const IRFunction& function = prog.funcs[fn];
-    const ResolvedFunction& rfunction = resolvedFuncs[fn];
+    const ResolvedFunction& rfunction = resolved_funcs[fn];
     std::vector<int> frame(rfunction.numSlots, 0);
 
     for (size_t i = 0; i < args.size(); i++)
@@ -122,12 +122,12 @@ int IRInterp::exec(int fn, const std::vector<int>& args)
         const ResolvedInstr& rinstr = rfunction.code[pc];
         switch (instr.kind)
         {
-        case InstrKind::Label: pc++; break;
-        case InstrKind::Move:
+        case InstrKind::LABEL: pc++; break;
+        case InstrKind::MOVE:
             frame[rinstr.dstSlot] = atomValue(frame, instr.a, rinstr.aSlot);
             pc++;
             break;
-        case InstrKind::Neg:
+        case InstrKind::NEG:
         {
             int val = atomValue(frame, instr.a, rinstr.aSlot);
             uint negval = 0u - static_cast<uint>(val);
@@ -136,7 +136,7 @@ int IRInterp::exec(int fn, const std::vector<int>& args)
             pc++;
             break;
         }
-        case InstrKind::Bin:
+        case InstrKind::BIN:
         {
             int aval = atomValue(frame, instr.a, rinstr.aSlot);
             int bval = atomValue(frame, instr.b, rinstr.bSlot);
@@ -146,7 +146,7 @@ int IRInterp::exec(int fn, const std::vector<int>& args)
 
             break;
         }
-        case InstrKind::Call:
+        case InstrKind::CALL:
         {
             int result = 0;
 
@@ -176,14 +176,14 @@ int IRInterp::exec(int fn, const std::vector<int>& args)
             pc++;
             break;
         }
-        case InstrKind::If:
+        case InstrKind::IF:
             pc = compare(instr.rop, atomValue(frame, instr.a, rinstr.aSlot),
                          atomValue(frame, instr.b, rinstr.bSlot))
                      ? rinstr.jump1
                      : rinstr.jump2;
             break;
-        case InstrKind::Goto:   pc = rinstr.jump1; break;
-        case InstrKind::Return: return atomValue(frame, instr.a, rinstr.aSlot);
+        case InstrKind::GOTO:   pc = rinstr.jump1; break;
+        case InstrKind::RETURN: return atomValue(frame, instr.a, rinstr.aSlot);
         }
     }
     return 0;
@@ -199,16 +199,16 @@ int IRInterp::arith(BinOp op, int x, int y)
 
     switch (op)
     {
-    case BinOp::Add: return static_cast<int>(ux + uy);
-    case BinOp::Sub: return static_cast<int>(ux - uy);
-    case BinOp::Mul: return static_cast<int>(ux * uy);
-    case BinOp::Div:
+    case BinOp::ADD: return static_cast<int>(ux + uy);
+    case BinOp::SUB: return static_cast<int>(ux - uy);
+    case BinOp::MUL: return static_cast<int>(ux * uy);
+    case BinOp::DIV:
         if (y == 0)
             throw std::runtime_error("division by zero");
         if (y == -1)
             return -x;
         return x / y;
-    case BinOp::Rem:
+    case BinOp::REM:
         if (y == 0)
             throw std::runtime_error("division by zero");
         if (y == -1)
@@ -224,12 +224,12 @@ bool IRInterp::compare(RelOp op, int x, int y)
 {
     switch (op)
     {
-    case RelOp::Eq: return x == y;
-    case RelOp::Ne: return x != y;
-    case RelOp::Lt: return x < y;
-    case RelOp::Le: return x <= y;
-    case RelOp::Gt: return x > y;
-    case RelOp::Ge: return x >= y;
+    case RelOp::EQ: return x == y;
+    case RelOp::NE: return x != y;
+    case RelOp::LT: return x < y;
+    case RelOp::LE: return x <= y;
+    case RelOp::GT: return x > y;
+    case RelOp::GE: return x >= y;
     }
     return false;
 }

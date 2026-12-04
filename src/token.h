@@ -11,7 +11,8 @@ enum TokenKind {
     IDENT, NUM,
     PLUS, MINUS, STAR, SLASH, PERCENT, LT, LE, GT, GE, EQ, NE, AND, OR, NOT,
     ASSIGN, LPAREN, RPAREN, LBRACE, RBRACE, COMMA, SEMI, 
-    EPSILON, _EOF, 
+    EPSILON, 
+    _EOF, // NOLINT
     // note: epsilon will never be lexed, only used for the parser as
     // these are the same as terminals
 };

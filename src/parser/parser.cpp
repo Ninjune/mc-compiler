@@ -177,7 +177,7 @@ Node* Parser::parseFunDecl()
     Node* params = parseParamsOpt();
     expect(RPAREN);
     Node* body = parseBlock();
-    return node(FunDecl, name->lineNum, {type, name, params, body});
+    return node(FunDecl, name->line_num, {type, name, params, body});
 }
 
 /*
@@ -224,7 +224,7 @@ Node* Parser::parseParam()
 {
     Node* type = parseType();
     Node* name = leaf(expect(IDENT));
-    return node(Param, name->lineNum, {type, name});
+    return node(Param, name->line_num, {type, name});
 }
 
 /*
@@ -286,7 +286,7 @@ Node* Parser::parseDecl()
     expect(ASSIGN);
     Node* init = parseExp();
     expect(SEMI);
-    return node(Decl, name->lineNum, {type, name, init});
+    return node(Decl, name->line_num, {type, name, init});
 }
 
 // Stmt -> IDENT StmtRest | IF ( Exp ) Stmt ElsePart | WHILE ( Exp ) Stmt
@@ -581,7 +581,7 @@ Node* Parser::parseCall(Node* name)
     if (peek().kind != LPAREN)
         return name;
     next();
-    Node* callrest = node(Call, name->lineNum, {name});
+    Node* callrest = node(Call, name->line_num, {name});
     parseArgsOpt(callrest);
     expect(RPAREN);
     return callrest;

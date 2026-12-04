@@ -1,12 +1,11 @@
 // File: astgraph.h
 
-// #define BUILD_GRAPHVIZ
-
 #ifdef BUILD_GRAPHVIZ
 
 #pragma once
-#include <graphviz/gvc.h>
+
 #include <string>
+#include <graphviz/gvc.h>
 #include "../parser/parser.h"
 
 

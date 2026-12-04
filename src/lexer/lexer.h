@@ -10,7 +10,7 @@ class Lexer
 {
 public:
     Lexer(std::string path)
-        : inputFilePath(std::move(path))
+        : input_file_path(std::move(path))
     {
         run();
     }
@@ -22,17 +22,17 @@ private:
 
     [[nodiscard]] char peek(int ahead = 0) const
     {
-        return curI + ahead < input.size() ? input[curI + ahead] : '\0';
+        return cur_i + ahead < input.size() ? input[cur_i + ahead] : '\0';
     }
-    [[nodiscard]] bool atEnd() const { return curI >= input.size(); }
+    [[nodiscard]] bool atEnd() const { return cur_i >= input.size(); }
     bool skipTrivia(); // whitespace + comments; false on error
     bool scanToken();  // one token; false on error
 
     void addToken(TokenKind kind, const std::string& value = "");
 
-    std::string inputFilePath;
+    std::string input_file_path;
     int line = 1;
-    unsigned int curI = 0;
+    unsigned int cur_i = 0;
 
     std::string input;
     std::queue<Token>* output;
