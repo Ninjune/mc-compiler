@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 4.1)
 project(mc-compiler LANGUAGES CXX)
 
-option(BUILD_GRAPHVIZ "Build graphviz" ON)
+option(BUILD_GRAPHVIZ "Build graphviz" OFF)
 
 if(BUILD_GRAPHVIZ)
     find_package(PkgConfig REQUIRED)

@@ -122,36 +122,35 @@ int tables()
     }
 
     std::cout << "\nParse table: \n";
-    for (auto& nTerm : GRAMMAR.getParse())
+    for (auto& n_term : GRAMMAR.getParse())
     {
-        std::string A = symToStr(nTerm.first);
-        for (auto& term : nTerm.second)
+        for (auto& term : n_term.second)
         {
             if (term.second.empty())
                 continue;
             std::string a = symToStr(term.first);
 
-            std::cout << "M(" << A << ", " << a << "): {";
-            bool firstAlt = true;
+            std::cout << "M(" << a << ", " << a << "): {";
+            bool first_alt = true;
             for (auto& alternate : term.second)
             {
-                if (!firstAlt)
+                if (!first_alt)
                     std::cout << ", ";
                 std::cout << "[";
-                bool firstSym = true;
+                bool first_sym = true;
 
                 if (alternate.empty())
                     std::cout << "ε";
 
                 for (auto& sym : alternate)
                 {
-                    if (!firstSym)
+                    if (!first_sym)
                         std::cout << " ";
                     std::cout << symToStr(sym);
-                    firstSym = false;
+                    first_sym = false;
                 }
                 std::cout << "]";
-                firstAlt = false;
+                first_alt = false;
             }
             std::cout << "}\n";
         }

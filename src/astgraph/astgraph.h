@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include <string>
 #include <graphviz/gvc.h>
+#include <string>
 #include "../parser/parser.h"
 
 

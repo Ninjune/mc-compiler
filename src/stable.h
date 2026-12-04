@@ -4,25 +4,25 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
-#include <variant>
+#include <utility>
 
 
 // Symbol Table (ftable or vtable)
 template <typename T> class STable
 {
 public:
-    bool bind(std::string symbol, T value)
+    bool bind(const std::string& symbol, T value)
     {
         if (table.front().count(symbol))
             return false;
 
-        table.front()[symbol] = value;
+        table.front()[symbol] = std::move(value);
 
         return true;
     }
 
     // lookup a symbol in the table
-    std::optional<T> lookup(std::string symbol)
+    std::optional<T> lookup(const std::string& symbol)
     {
         for (std::unordered_map<std::string, T>& r : table)
             if (r.count(symbol))

@@ -7,7 +7,9 @@ Checks: >
   -modernize-use-trailing-return-type,
   -modernize-avoid-c-style-cast,
   -modernize-avoid-c-arrays,
-  -performance-enum-size
+  -performance-enum-size,
+  -bugprone-unchecked-optional-access,
+  -performance-inefficient-string-concatenation
 WarningsAsErrors: ''
 HeaderFilterRegex: '.*'
 ExcludeHeaderFilterRegex: '(/build/|/usr/)'

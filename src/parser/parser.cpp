@@ -296,7 +296,7 @@ Node* Parser::parseStmt()
     switch (peek().kind)
     {
     case IDENT: return parseStmtRest(leaf(next()));
-    case IF:    // IF ( Exp ) Stmt ElsePart
+    case IF: // IF ( Exp ) Stmt ElsePart
     {
         /*
                      IF
@@ -550,7 +550,7 @@ Node* Parser::parsePrimary()
     case FALSE: // a single leaf
         return leaf(next());
     case IDENT: return parseCall(leaf(next())); // plain variable or a call
-    case READ:  // READ ( ) a single READ node with no children
+    case READ: // READ ( ) a single READ node with no children
     {
         Node* keyword = leaf(next());
         expect(LPAREN);
