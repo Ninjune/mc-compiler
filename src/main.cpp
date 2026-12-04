@@ -1,10 +1,12 @@
 // File: main.cpp
 #include <fstream>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <unordered_set>
 #include <utility>
 #include "astgraph/astgraph.h"
+#include "codegen/codegen.h"
 #include "ir/interp.h"
 #include "ir/ir.h"
 #include "lexer/lexer.h"
@@ -296,6 +298,20 @@ int asmgen(std::string input_file, std::string output_file)
 
     auto* irprog = IR(tree).program();
 
+    std::string asmtext;
+
+    try
+    {
+        asmtext = Codegen(irprog).run();
+    }
+    catch (const std::runtime_error& e)
+    {
+        std::cerr << "codegen error: " << e.what() << "\n";
+        delete irprog;
+        delete tree;
+        return 1;
+    }
+
     std::ofstream out(output_file);
 
     if (!out)
@@ -305,16 +321,7 @@ int asmgen(std::string input_file, std::string output_file)
         return 1;
     }
 
-    out << ".text\n"
-        << "        jal ra, fn_main\n"
-        << "        li a7, 10\n"
-        << "        ecall\n";
-
-    for (const auto& f : irprog->funcs)
-    {
-        out << "fn_" << f.name << ":\n"
-            << "        ret\n";
-    }
+    out << asmtext;
 
     delete irprog;
     delete tree;
