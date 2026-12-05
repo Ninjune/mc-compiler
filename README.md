@@ -10,7 +10,7 @@ stderr, exit status 1.
 
 ## Design
 
-Phases: Lexer -> Parser -> Type Checker -> IR -> RISCV
+Phases: `Lexer -> Parser -> Type Checker -> IR -> RISCV`
 
 ### Lexer
 
