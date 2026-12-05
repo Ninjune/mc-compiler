@@ -81,14 +81,10 @@ reports **146 passed, 0 failed, 0 skipped** across all five parts.
 
 1. Use `std::unique_ptr` for AST children and RAII for tokens/programs instead
    of manual `delete`.
-2. Decorate expressions with their types during checking so the IR and code
-   generator never need to re-infer them.
-3. Enable detailed error messages (or expose them as a flag) and write out the
-   LL(1) proof in `docs/grammar.md`.
-4. Add liveness analysis and graph-colouring register allocation, then constant
+2. Add liveness analysis and graph-colouring register allocation, then constant
    folding/propagation and jump-to-jump elimination; measure with RARS `-meic`
    instruction counts (notes in [`TODO.md`](TODO.md)).
-5. Add CI running `make` and `tests/run_tests.py` on every push/tag, and always
+3. Add CI running `make` and `tests/run_tests.py` on every push/tag, and always
    build in the grading container before a deadline.
 
 Personally:
