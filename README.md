@@ -1,6 +1,6 @@
 # Mini-C Compiler
 
-COSC 375 term project: `mcc`, a C++17 compiler for Mini-C that emits RV32IM
+`mcc` is a C++17 compiler for Mini-C that emits RV32IM
 assembly for RARS. Build with `make` in the repository root; the language
 specification and LL(1) grammar are in [`docs/grammar.md`](docs/grammar.md).
 
