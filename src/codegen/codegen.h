@@ -4,7 +4,7 @@
 #include <vector>
 #include "../ir/ir.h"
 
-// Translates an IRProgram into RV32IM assembly (spec §7, design.md).
+// Translates an IRProgram into RV32IM assembly
 // Pure function of the IR: no I/O. Only ra and s0 are saved; every other
 // value lives in the frame.
 class Codegen
@@ -25,7 +25,7 @@ private:
                             std::unordered_map<std::string, int>& slots);
     static int slotOf(std::unordered_map<std::string, int>& slots,
                       const std::string& var);
-    static std::string mangle(const std::string& fn, const std::string& label);
+    static std::string fn_name(const std::string& fn, const std::string& label);
     static int frameSize(int num_vars);
     static std::string offsetOf(int slot);
     // leading whitespace for a nesting level; instruction bodies sit one

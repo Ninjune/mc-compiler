@@ -7,7 +7,8 @@ std::string Codegen::run()
 {
     std::vector<std::string> lines = {
         indent(0) + ".text", indent(1) + "jal ra, fn_main",
-        indent(1) + "li a7, 10", indent(1) + "ecall"};
+        indent(1) + "li a7, 10", indent(1) + "ecall"
+    };
 
     for (const auto& f : prog->funcs)
         genFunction(f, lines);
@@ -51,7 +52,7 @@ void Codegen::genFunction(const IRFunction& f, std::vector<std::string>& out)
         switch (instr.kind)
         {
         case InstrKind::LABEL:
-            out.push_back(mangle(f.name, instr.l1) + ":");
+            out.push_back(fn_name(f.name, instr.l1) + ":");
             break;
 
         case InstrKind::MOVE:
@@ -84,7 +85,7 @@ void Codegen::genFunction(const IRFunction& f, std::vector<std::string>& out)
             static const char* const BRANCHES[] = {"beq", "bne", "blt",
                                                    "ble", "bgt", "bge"};
             const std::string cond =
-                mangle(f.name, "b" + std::to_string(++scratch));
+                fn_name(f.name, "b" + std::to_string(++scratch));
 
             loadAtom(instr.a, "t0", slots, out);
             loadAtom(instr.b, "t1", slots, out);
@@ -93,9 +94,9 @@ void Codegen::genFunction(const IRFunction& f, std::vector<std::string>& out)
             // adjacent scratch label; both real targets are reached with `j`
             out.push_back(indent(1) + BRANCHES[static_cast<int>(instr.rop)] +
                           " t0, t1, " + cond);
-            out.push_back(indent(1) + "j " + mangle(f.name, instr.l2)); // ELSE
+            out.push_back(indent(1) + "j " + fn_name(f.name, instr.l2)); // ELSE
             out.push_back(cond + ":");
-            out.push_back(indent(1) + "j " + mangle(f.name, instr.l1)); // THEN
+            out.push_back(indent(1) + "j " + fn_name(f.name, instr.l1)); // THEN
             break;
         }
 
@@ -132,7 +133,7 @@ void Codegen::genFunction(const IRFunction& f, std::vector<std::string>& out)
             break;
 
         case InstrKind::GOTO:
-            out.push_back(indent(1) + "j " + mangle(f.name, instr.l1));
+            out.push_back(indent(1) + "j " + fn_name(f.name, instr.l1));
             break;
 
         case InstrKind::RETURN:
@@ -203,7 +204,7 @@ int Codegen::slotOf(std::unordered_map<std::string, int>& slots,
 }
 
 
-std::string Codegen::mangle(const std::string& fn, const std::string& label)
+std::string Codegen::fn_name(const std::string& fn, const std::string& label)
 {
     return "L_" + fn + "_" + label;
 }

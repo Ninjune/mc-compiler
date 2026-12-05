@@ -12,6 +12,7 @@
 #include "lexer/lexer.h"
 #include "parser/parser.h"
 #include "typechkr/typechkr.h"
+#include "util.h"
 
 std::string parse_flag(char* arg);
 int tokens(std::string input_file);
@@ -20,7 +21,7 @@ int ast(std::string input_file);
 int check(std::string input_file);
 int ir(std::string input_file);
 int runir(std::string input_file);
-int asmgen(std::string input_file, std::string output_file);
+int asmgen(const std::string& input_file, const std::string& output_file);
 
 
 int main(int argc, char** argv)
@@ -279,9 +280,9 @@ int runir(std::string input_file)
     return 0;
 }
 
-int asmgen(std::string input_file, std::string output_file)
+int asmgen(const std::string& input_file, const std::string& output_file)
 {
-    auto* tokens = Lexer(std::move(input_file)).getTokens();
+    auto* tokens = Lexer(input_file).getTokens();
 
     if (tokens == nullptr)
         return 1;
@@ -306,7 +307,7 @@ int asmgen(std::string input_file, std::string output_file)
     }
     catch (const std::runtime_error& e)
     {
-        std::cerr << "codegen error: " << e.what() << "\n";
+        error(e.what(), -1);
         delete irprog;
         delete tree;
         return 1;
