@@ -4,6 +4,7 @@ CMAKE ?= cmake
 SRCS = $(wildcard src*/*.cpp) $(wildcard src/*/*.cpp)
 HDRS = $(wildcard src/*.h $(wildcard src/*/*.h))
 BUILD_DIR = build
+RARS = /opt/rars.jar
 
 mcc: $(SRCS) $(HDRS)
 	$(CXX) $(CXXFLAGS) -o $@ $(SRCS)
@@ -30,6 +31,9 @@ lint: format-check tidy-check
 
 run: configure
 	ninja -C $(BUILD_DIR) mcc
+
+asm: 
+	java -jar $(RARS) nc *.s
 
 clean:
 	rm mcc; rm -r build

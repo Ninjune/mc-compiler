@@ -6,6 +6,10 @@ term_project.pdf
 rars.jar
 
 ast.svg
+
+*.s
+!tests/check.s
+
 # Prerequisites
 *.d
 
